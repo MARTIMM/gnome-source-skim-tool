@@ -30,4 +30,35 @@ This module must have a `BEGIN { }` block to scan through arguments specially fo
 
 ## Widget ids
 
-All widgets needed to be tested must have an id to look them up and send a signal to evoke an event. When using an interface builder like Cambalanche, most ids can be set. When the interface builder is not used, the user must program the id on the widget using `.expose-object()` defined in **Gnome::Gtk4::Builder**.
+All widgets needed to be tested must have an id to look them up and send a signal to evoke an event. A hook should be placed in the `.register-signal()` method because with that method, events are defined, and testing a GUI, it's all about signals and events!
+
+Then in that hook, `.expose-object()` from **Gnome::Gtk4::Builder** is used to set an id on the object. The name is created using `.^mro()` with a few of the classes removed and changed into a string with spaces converted into dashes and other characters removed. Furthermore a counter is added to prevent getting the same name. This mostly happens with buttons.
+
+All information about the object can be stored in an array which can be stored in a YAML file. 
+
+The hook in question should only work in testing operation. This is done by testing a boolean value which is set when the testing module **Gnome::Test** is loaded with the `-M` option. This variable can be defined in **Gnome::N::TopLevelClassSupport** as a dynamic.
+
+## Testing
+
+The test exists of two phases. In the first phase, the user starts the application and enter the sequence of actions which must be tested later automatically. In this phase, the actions are registered and also stored in the same YAML file mentioned above. In the second phase, the file is provided to run the test automatically.
+
+Why testing if the interface works? Well, after making changes, the user can run the procedure again to see if the program still works. That will be much faster without the handy work. Also, after adding tests using the Raku **Test** module it can be used as an install test.
+
+However, if a part of the gui changes, phase one must be recreated.
+
+## Test procedure, commands and modules
+
+* Test code
+  * Module class **Gnome::Test**
+    * [ ] Set test boolean to True in BEGIN {} block.
+    * [ ] Store phase of test: one or two.
+    * [ ] Initialize storage Hash
+  * In `register-signal` method
+    * [ ] Test for test boolean. If True, activate hook.
+      * [ ] Devise a key for the object calling for registration of a signal
+      * [ ] Store the handle id with the object key
+        TODO which phash??
+      * [ ] In the subs handling the signal, add code to store all data of the incoming event in the Hash under the created object key
+
+* Command line
+  * [ ] Use option -MGnome::Test to load the module
