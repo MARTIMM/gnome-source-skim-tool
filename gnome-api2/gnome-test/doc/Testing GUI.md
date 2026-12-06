@@ -42,23 +42,37 @@ The hook in question should only work in testing operation. This is done by test
 
 The test exists of two phases. In the first phase, the user starts the application and enter the sequence of actions which must be tested later automatically. In this phase, the actions are registered and also stored in the same YAML file mentioned above. In the second phase, the file is provided to run the test automatically.
 
-Why testing if the interface works? Well, after making changes, the user can run the procedure again to see if the program still works. That will be much faster without the handy work. Also, after adding tests using the Raku **Test** module it can be used as an install test.
+Why testing if the interface works?
+* After making changes, the user can run the procedure again to see if the program still works. That will be much faster without the handy work.
+* The tests can be used as an install test.
+* Another reason is that some part of the program must be tested after several menu selections, input fields and button clicks. To reach that, it would be nice to automate that first part and stop at the point where the test starts.
+* It might also be possible to store data at the moment that the program crashes by CATCHing the thrown error and then the data gathered sofar.
 
 However, if a part of the gui changes, phase one must be recreated.
 
 ## Test procedure, commands and modules
 
 * Test code
-  * Module class **Gnome::Test**
+  * Module class **Gnome::Test**.
     * [ ] Set test boolean to True in BEGIN {} block.
     * [ ] Store phase of test: one or two.
-    * [ ] Initialize storage Hash
-  * In `register-signal` method
-    * [ ] Test for test boolean. If True, activate hook.
-      * [ ] Devise a key for the object calling for registration of a signal
-      * [ ] Store the handle id with the object key
-        TODO which phash??
-      * [ ] In the subs handling the signal, add code to store all data of the incoming event in the Hash under the created object key
+    * [ ] Initialize storage Hash.
+  * In `register-signal` method.
+    * [ ] Test for the test boolean. If True, activate hook.
+      * [ ] Devise a key for the object calling for registration of a signal.
+      * [ ] Store the handle id with the object key.
+      * Phase one
+        * [ ] In the subs handling the signal, add code to store all data of the incoming event in the Hash under the created object key.
+        * [ ] A keyboard shortcut key can be used to stop the test.
+        * [ ] When test is stopped, store gathered data in the YAML file.
+      * Phase two
+        * [ ] Use the info from the Hash to mimic an event using `emit()`.
+        * [ ] Test results somehow.
 
 * Command line
   * [ ] Use option -MGnome::Test to load the module
+  * [ ] Use option --PHASE={1|2} to select the phase
+
+## Unanswered questions
+
+* How to capture data from input fields.
