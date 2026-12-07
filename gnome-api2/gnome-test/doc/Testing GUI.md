@@ -53,10 +53,13 @@ However, if a part of the gui changes, phase one must be recreated.
 ## Test procedure, commands and modules
 
 * Test code
-  * Module class **Gnome::Test**.
-    * [ ] Set test boolean to True in BEGIN {} block.
+  * Module class **Gnome::N::TopLevelClassSupport**.
+    * [x] Define dynamic test variables and set them to False.
+  * Module class **Gnome::T**.
+    * [x] Set test boolean to True in BEGIN {} block.
     * [ ] Store phase of test: one or two.
     * [ ] Initialize storage Hash.
+    * [ ] Save Hash in YAML file.
   * In `register-signal` method.
     * [ ] Test for the test boolean. If True, activate hook.
       * [ ] Devise a key for the object calling for registration of a signal.
@@ -70,8 +73,9 @@ However, if a part of the gui changes, phase one must be recreated.
         * [ ] Test results somehow.
 
 * Command line
-  * [ ] Use option -MGnome::Test to load the module
-  * [ ] Use option --PHASE={1|2} to select the phase
+  * [x] Option `-MGnome::T` to load the module. Defined by the rakudo program, so here there is no work to do.
+  * [ ] Option `--PHASE={1|2}` to select the phase.
+  * [ ] Option `--PROTOCOL=<filename>.YAML` to store and use the test protocol.
 
 ## Unanswered questions
 
