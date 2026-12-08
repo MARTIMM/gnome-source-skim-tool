@@ -91,6 +91,9 @@ find . -name '*.raku*' | xargs wc -l
 * [x] Improve documentation.
 
 # Release notes
+* 2026 12 08 0.17.10
+  * There was a bug in method `.register-signal()` in **Gnome::N::GObjectSupport**. The named argument `:$_handler-id` was not properly set.
+
 * 2026-10-02 0.17.9
   * Missing role usages in GridView, ListView, SingleSelection and MultiSelection. Because of this, some methods and signals were unreachable.
 
