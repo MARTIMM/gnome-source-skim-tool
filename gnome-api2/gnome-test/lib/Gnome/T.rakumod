@@ -16,8 +16,8 @@ also is Gnome::N::TopLevelClassSupport;
 
 my Gnome::T $instance;
 
-has Hash $.test-data is rw = %();
-has Str $.protocol-file is rw;
+has Array $.test-data = [];
+has Str $.protocol-file;
 
 #-------------------------------------------------------------------------------
 # Test variables used by Gnome::T. Here they are defined and 'disabled'.
@@ -45,7 +45,6 @@ submethod BUILD ( ) {
   # Turn on gui testing and set default phase
   %*ENV<GNOME_GUI_TESTING> = 1;
   $!TEST_PHASE = 2;
-note "$?LINE %*ENV<GNOME_GUI_TESTING>";
 
   # Check the options and when found, save any data and remove options
   # from argument list
@@ -91,6 +90,18 @@ method new ( ) { ... }
 method instance ( --> Gnome::T ) {
   $instance //= self.bless;
   $instance
+}
+
+#-------------------------------------------------------------------------------
+method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
+#  note "$?LINE add-signal-info, $signal-type, ", $current-object.^name;
+#  note "$?LINE @h.raku()";
+#  note "$?LINE %named-args.raku()";
+
+  $!test-data.push: %(
+    :widget($current-object.^name), :$signal-type,
+    :arguments(@h), :options(%named-args)
+  );
 }
 
 #-------------------------------------------------------------------------------
