@@ -35,11 +35,6 @@ use Gnome::N::GlibToRakuTypes:api<2>;
 unit class Gnome::N::TopLevelClassSupport:auth<github:MARTIMM>:api<2>;
 also is Mu;
 
-# Test variables used by Gnome::T. Here they are defined and 'disabled'.
-# Refer to it like $Gnome::N::TopLevelClassSupport:TEST_GUI
-our $TEST_GUI = False;
-our $TEST_PHASE = 1;
-
 #===============================================================================
 # experiment code with append from Any with that found somewere in a
 # Glib module to prevent a clash.
