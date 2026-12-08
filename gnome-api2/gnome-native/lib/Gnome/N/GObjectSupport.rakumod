@@ -12,7 +12,7 @@ use Gnome::N::GlibToRakuTypes;
 #-------------------------------------------------------------------------------
 unit role Gnome::N::GObjectSupport:auth<github:MARTIMM>:api<2>;
 
-my Hash $signal-types = {};
+my Hash $signal-types = %();
 
 #-------------------------------------------------------------------------------
 method native-object-ref ( $n-native-object --> N-Object ) {
@@ -84,8 +84,6 @@ method register-signal (
   Mu $handler-object, Str:D $handler-name, Str:D $signal-name, *%user-options
   --> Int
 ) {
-
-note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
   my Int $handler-id = 0;
 
   # don't register if handler is not available
@@ -122,7 +120,10 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
     return False unless ?$signal-type;
 
     my %named-args = %user-options;
-    %named-args<_handler-id> = $handler-id;
+    %named-args<_handler-id> := $handler-id;
+
+    # self can't be closed over
+    my $current-object = self;
 
     sub w0 ( N-Object $w, gpointer $d ) is export {
       CONTROL { when CX::Warn {  note .gist; .resume; } }
@@ -131,6 +132,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
       %named-args<_native-object> := $w;
       note "\nw0, call $handler-name\() for $signal-name: %named-args.gist()"
         if $Gnome::N::x-debug;
+
+      store-signal-info( $current-object, $signal-type, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
 
       # Mu is not an accepted value for the NativeCall interface
       # _convert_g_signal_connect_object() in Signal makes it a gpointer
@@ -155,6 +159,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
       note "\nw1, call $handler-name\() for $signal-name: $h0.gist(), %named-args.gist()"
         if $Gnome::N::x-debug;
 
+      store-signal-info( $current-object, $signal-type, $h0, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
+
 #      my List @converted-args = self!check-args($h0);
 #      $handler-object."$handler-name"( |@converted-args, |%named-args);
       my $retval = $handler-object."$handler-name"( $h0, |%named-args);
@@ -177,6 +184,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
       %named-args<_native-object> := $w;
       note "\nw2, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), %named-args.gist()"
         if $Gnome::N::x-debug;
+
+      store-signal-info( $current-object, $signal-type, $h0, $h1, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args( $h0, $h1);
       my $retval = $handler-object."$handler-name"(
@@ -201,6 +211,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
       %named-args<_native-object> := $w;
       note "\nw3, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), %named-args.gist()" if $Gnome::N::x-debug;
 
+      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
+
 #      my List @converted-args = self!check-args( $h0, $h1, $h2);
       my $retval = $handler-object."$handler-name"(
         $h0, $h1, $h2, |%named-args
@@ -223,6 +236,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
 
       %named-args<_native-object> := $w;
       note "\nw4, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), %named-args.gist()" if $Gnome::N::x-debug;
+
+      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, $h3, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3);
       my $retval = $handler-object."$handler-name"(
@@ -249,6 +265,9 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
       %named-args<_native-object> := $w;
       note "\nw5, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), $h4.gist(), %named-args.gist()" if $Gnome::N::x-debug;
 
+      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, $h3, $h4, |%named-args)
+        if %*ENV<GNOME_GUI_TESTING>;
+
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3, $h4);
       my $retval = $handler-object."$handler-name"(
         $h0, $h1, $h2, $h3, $h4, |%named-args
@@ -273,6 +292,11 @@ note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
 
       %named-args<_native-object> := $w;
       note "\nw6, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), $h4.gist(), $h5.gist(), %named-args.gist()" if $Gnome::N::x-debug;
+
+      store-signal-info(
+        $current-object, $signal-type,
+        $h0, $h1, $h2, $h3, $h4, $h5, |%named-args
+      ) if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3, $h4, $h5);
       my $retval = $handler-object."$handler-name"(
@@ -422,6 +446,19 @@ method !convert-type ( Mu $type, Bool :$type-only = False --> Any ) {
 
   else {
     Parameter.new(type => $converted-type)
+  }
+}
+
+#-------------------------------------------------------------------------------
+sub store-signal-info (
+  Mu $current-object, Str $signal-type, *@h, *%named-args
+) {
+  if ? %*ENV<GNOME_GUI_TESTING> {
+    require ::('Gnome::T');
+    my $test = ::('Gnome::T').instance;
+
+    $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
+      if $test.TEST_PHASE == 1;
   }
 }
 
