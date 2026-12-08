@@ -27,8 +27,8 @@ has Str $!protocol-file;
 submethod BUILD ( ) {
 
   # Turn on gui testing and set default phase
-  self.TEST_GUI = True;
-  self.TEST_PHASE = 2;
+  $Gnome::N::TopLevelClassSupport:TEST_GUI = True;
+  $Gnome::N::TopLevelClassSupport:TEST_PHASE = 2;
 
 #note "$?LINE @*ARGS.raku()";
   # Check the options and when found, save any data and remove options
@@ -42,7 +42,7 @@ submethod BUILD ( ) {
     }
 
     elsif $a ~~ m/^'--' PHASE1/ {
-      self.TEST_PHASE = 1;
+      $Gnome::N::TopLevelClassSupport:TEST_PHASE = 1;
       @*ARGS.splice( $argi, 1);
     }
 
@@ -61,7 +61,7 @@ submethod BUILD ( ) {
     $!protocol-file ~= '.yaml';
   }
 
-note "$?LINE {self.TEST_GUI}, {self.TEST_PHASE}, {$!protocol-file//'-'}";
+note "$?LINE {$Gnome::N::TopLevelClassSupport:TEST_GUI}, {$Gnome::N::TopLevelClassSupport:TEST_PHASE}, {$!protocol-file//'-'}";
 }
 
 #-------------------------------------------------------------------------------
