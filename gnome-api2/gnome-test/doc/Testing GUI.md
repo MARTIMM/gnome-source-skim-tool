@@ -36,7 +36,7 @@ Then in that hook, `.expose-object()` from **Gnome::Gtk4::Builder** is used to s
 
 All information about the object can be stored in an array which can be stored in a YAML file. 
 
-The hook in question should only work in testing operation. This is done by testing a boolean value which is set when the testing module **Gnome::Test** is loaded with the `-M` option. This variable can be defined in **Gnome::N::TopLevelClassSupport** as a dynamic.
+The hook in question should only work in testing operation. This is done by testing a boolean value which is set when the testing module **Gnome::Test** is loaded with the `-M` option. This variable is set as an environment variable to make it visible in all classes and roles.
 
 ## Testing
 
@@ -53,16 +53,15 @@ However, if a part of the gui changes, phase one must be recreated.
 ## Test procedure, commands and modules
 
 * Test code
-  * Module class **Gnome::N::TopLevelClassSupport**.
-    * [x] Define dynamic test variables and set them to False.
   * Module class **Gnome::T**.
-    * [x] **Gnome::T** is a .. class.
-    * [x] Set test boolean to True in BEGIN {} block.
-    * [ ] Store phase of test: one or two.
-    * [ ] Initialize storage Hash.
-    * [ ] Save Hash in YAML file.
+    * [x] **Gnome::T** is a singleton class. It is initialized in this module.
+    * [x] Set test variable to True in a `BEGIN {}` block.
+    * [x] Store phase of test: one or two.
+    * [x] Initialize test protocol Hash.
+    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T** at phase 2.
+    * [x] Save Hash in YAML file at phase one in an `END {}` block.
   * In `register-signal` method.
-    * [ ] Test for the test boolean. If True, activate hook.
+    * [ ] Set a test environment variable. If True, activate hook.
       * [ ] Devise a key for the object calling for registration of a signal.
       * [ ] Store the handle id with the object key.
       * Phase one
