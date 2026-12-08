@@ -56,6 +56,7 @@ However, if a part of the gui changes, phase one must be recreated.
   * Module class **Gnome::N::TopLevelClassSupport**.
     * [x] Define dynamic test variables and set them to False.
   * Module class **Gnome::T**.
+    * [x] **Gnome::T** is a .. class.
     * [x] Set test boolean to True in BEGIN {} block.
     * [ ] Store phase of test: one or two.
     * [ ] Initialize storage Hash.
@@ -74,8 +75,8 @@ However, if a part of the gui changes, phase one must be recreated.
 
 * Command line
   * [x] Option `-MGnome::T` to load the module. Defined by the rakudo program, so here there is no work to do.
-  * [ ] Option `--PHASE={1|2}` to select the phase.
-  * [ ] Option `--PROTOCOL=<filename>.YAML` to store and use the test protocol.
+  * [x] Option `--PHASE1` to select the first phase. Otherwise it is meant to be phase 2.
+  * [x] Option `--PROTOCOL=<filename>.YAML` to store and use the test protocol. The protocol file is set to the program name and extension '.yaml' by default.
 
 ## Unanswered questions
 
