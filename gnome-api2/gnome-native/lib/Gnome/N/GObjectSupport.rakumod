@@ -85,7 +85,7 @@ method register-signal (
   --> Int
 ) {
 
-note "$?LINE register-signal: {$Gnome::N::TopLevelClassSupport:TEST_GUI}";
+note "$?LINE register-signal: %*ENV<GNOME_GUI_TESTING>";
   my Int $handler-id = 0;
 
   # don't register if handler is not available
