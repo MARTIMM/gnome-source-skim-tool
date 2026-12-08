@@ -36,14 +36,13 @@ unit class Gnome::N::TopLevelClassSupport:auth<github:MARTIMM>:api<2>;
 also is Mu;
 
 # Test variables used by Gnome::T. Here they are defined and 'disabled'.
-my Bool $*TEST_GUI;
-my UInt $*TEST_PHASE;
+#my Bool $*TEST_GUI;
+#my UInt $*TEST_PHASE;
 
-BEGIN {
-  # Variables set to False in TopLevelClassSupport
-  $*TEST_GUI = False;
-  $*TEST_PHASE = 1;
-}
+#BEGIN {
+  has Bool $.TEST_GUI is rw = False;
+  has UInt $.TEST_PHASE is rw = 1;
+#}
 
 #===============================================================================
 # experiment code with append from Any with that found somewere in a
