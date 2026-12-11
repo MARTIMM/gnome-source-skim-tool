@@ -29,9 +29,11 @@ END {
   if ? $instance {
     my Gnome::T $t = $instance;
 
+    dd $t.test-data;
+
     if $t.TEST_PHASE == 1 {
       note "Saving gathered protocol data in {$t.protocol-file}";
-      $t.protocol-file.IO.spurt(save-yaml($t.test-data));
+#      $t.protocol-file.IO.spurt(save-yaml($t.test-data));
     }
 
     %*ENV<GNOME_GUI_TESTING>:delete;
@@ -78,8 +80,8 @@ submethod BUILD ( ) {
 
   if $!TEST_PHASE == 2 {
     note "Load protocol data from $!protocol-file";
-    $!test-data = load-yaml($!protocol-file.IO.slurp);
-note "$?LINE $!test-data.raku()";
+#    $!test-data = load-yaml($!protocol-file.IO.slurp);
+#note "$?LINE $!test-data.raku()";
   }
 }
 
@@ -94,9 +96,9 @@ method instance ( --> Gnome::T ) {
 
 #-------------------------------------------------------------------------------
 method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
-#  note "$?LINE add-signal-info, $signal-type, ", $current-object.^name;
-#  note "$?LINE @h.raku()";
-#  note "$?LINE %named-args.raku()";
+  note "$?LINE add-signal-info, $signal-type, ", $current-object.^name;
+  note "$?LINE @h.raku()";
+  note "$?LINE %named-args.raku()";
 
   $!test-data.push: %(
     :widget($current-object.^name), :$signal-type,
