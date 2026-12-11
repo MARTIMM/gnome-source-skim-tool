@@ -121,7 +121,7 @@ method register-signal (
     return False unless ?$signal-type;
 
     my %named-args = %user-options;
-    %named-args<_handler-id> = $handler-id;
+    %named-args<_handler-id> := $handler-id;
 
     sub w0 ( N-Object $w, gpointer $d ) is export {
       CONTROL { when CX::Warn {  note .gist; .resume; } }
