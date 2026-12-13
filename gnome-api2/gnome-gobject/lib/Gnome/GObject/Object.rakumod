@@ -45,12 +45,25 @@ my Bool $signals-added = False;
 #-------------------------------------------------------------------------------
 
 submethod BUILD ( *%options ) {
+
   # Add signal administration info.
   unless $signals-added {
     self.add-signal-types( $?CLASS.^name,
       :w1<notify>,
     );
     $signals-added = True;
+  }
+
+#note "$?LINE ", self.^name;
+  if %*ENV<GNOME_GUI_TESTING> {
+    # Prevent processing this object. It comes from Gnome::T and
+    # creates a loop when instantiating it.
+    if self.^name ne 'Gnome::Gtk4::Builder' {
+      require ::('Gnome::T');
+      my $test = ::('Gnome::T').instance;
+
+      $test.add-object-info(self);
+    }
   }
 
   # Initialize helper
