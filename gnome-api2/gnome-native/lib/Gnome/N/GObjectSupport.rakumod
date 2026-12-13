@@ -133,9 +133,6 @@ method register-signal (
       note "\nw0, call $handler-name\() for $signal-name: %named-args.gist()"
         if $Gnome::N::x-debug;
 
-      store-signal-info( $current-object, $signal-type, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
-
       # Mu is not an accepted value for the NativeCall interface
       # _convert_g_signal_connect_object() in Signal makes it a gpointer
       my $retval = $handler-object."$handler-name"(|%named-args);
@@ -158,9 +155,6 @@ method register-signal (
       %named-args<_native-object> := $w;
       note "\nw1, call $handler-name\() for $signal-name: $h0.gist(), %named-args.gist()"
         if $Gnome::N::x-debug;
-
-      store-signal-info( $current-object, $signal-type, $h0, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args($h0);
 #      $handler-object."$handler-name"( |@converted-args, |%named-args);
@@ -185,9 +179,6 @@ method register-signal (
       note "\nw2, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), %named-args.gist()"
         if $Gnome::N::x-debug;
 
-      store-signal-info( $current-object, $signal-type, $h0, $h1, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
-
 #      my List @converted-args = self!check-args( $h0, $h1);
       my $retval = $handler-object."$handler-name"(
         $h0, $h1, |%named-args
@@ -211,9 +202,6 @@ method register-signal (
       %named-args<_native-object> := $w;
       note "\nw3, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), %named-args.gist()" if $Gnome::N::x-debug;
 
-      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
-
 #      my List @converted-args = self!check-args( $h0, $h1, $h2);
       my $retval = $handler-object."$handler-name"(
         $h0, $h1, $h2, |%named-args
@@ -236,9 +224,6 @@ method register-signal (
 
       %named-args<_native-object> := $w;
       note "\nw4, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), %named-args.gist()" if $Gnome::N::x-debug;
-
-      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, $h3, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3);
       my $retval = $handler-object."$handler-name"(
@@ -265,9 +250,6 @@ method register-signal (
       %named-args<_native-object> := $w;
       note "\nw5, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), $h4.gist(), %named-args.gist()" if $Gnome::N::x-debug;
 
-      store-signal-info( $current-object, $signal-type, $h0, $h1, $h2, $h3, $h4, |%named-args)
-        if %*ENV<GNOME_GUI_TESTING>;
-
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3, $h4);
       my $retval = $handler-object."$handler-name"(
         $h0, $h1, $h2, $h3, $h4, |%named-args
@@ -292,11 +274,6 @@ method register-signal (
 
       %named-args<_native-object> := $w;
       note "\nw6, call $handler-name\() for $signal-name: $h0.gist(), $h1.gist(), $h2.gist(), $h3.gist(), $h4.gist(), $h5.gist(), %named-args.gist()" if $Gnome::N::x-debug;
-
-      store-signal-info(
-        $current-object, $signal-type,
-        $h0, $h1, $h2, $h3, $h4, $h5, |%named-args
-      ) if %*ENV<GNOME_GUI_TESTING>;
 
 #      my List @converted-args = self!check-args( $h0, $h1, $h2, $h3, $h4, $h5);
       my $retval = $handler-object."$handler-name"(
@@ -447,17 +424,6 @@ method !convert-type ( Mu $type, Bool :$type-only = False --> Any ) {
   else {
     Parameter.new(type => $converted-type)
   }
-}
-
-#-------------------------------------------------------------------------------
-sub store-signal-info (
-  Mu $current-object, Str $signal-type, *@h, *%named-args
-) {
-  require ::('Gnome::T');
-  my $test = ::('Gnome::T').instance;
-
-  $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
-    if $test.TEST_PHASE == 1;
 }
 
 #-------------------------------------------------------------------------------
