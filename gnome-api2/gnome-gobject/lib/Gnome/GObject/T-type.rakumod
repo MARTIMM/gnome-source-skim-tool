@@ -1,4 +1,4 @@
-#TL:1:Gnome::GObject::T-type:
+=comment Package: GObject, C-Source: type
 
 use v6.d;
 
@@ -7,15 +7,335 @@ use v6.d;
 #-------------------------------------------------------------------------------
 use NativeCall;
 
-#use Gnome::N::X;
 use Gnome::N::NativeLib;
 use Gnome::N::N-Object;
 use Gnome::N::GlibToRakuTypes;
+use Gnome::N::GlibToRakuTypes:api<2>;
+use Gnome::N::GnomeRoutineCaller:api<2>;
+use Gnome::N::TopLevelClassSupport:api<2>;
+#use Gnome::N::X:api<2>;
+
+#use Gnome::GObject::T-InterfaceInfo:api<2>;
+#use Gnome::GObject::T-value:api<2>;
 
 #-------------------------------------------------------------------------------
 #--[Class Declaration]----------------------------------------------------------
 #-------------------------------------------------------------------------------
 unit class Gnome::GObject::T-type:auth<github:MARTIMM>:api<2>;
+also is Gnome::N::TopLevelClassSupport;
+
+#-------------------------------------------------------------------------------
+#--[BUILD variables]------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+# Define helper
+has Gnome::N::GnomeRoutineCaller $!routine-caller;
+
+#-------------------------------------------------------------------------------
+#--[BUILD submethod]------------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+submethod BUILD ( ) {
+  # Initialize helper
+  $!routine-caller .= new(:library(gobject-lib()));
+}
+
+#-------------------------------------------------------------------------------
+#--[Record Structure]-----------------------------------------------------------
+#-------------------------------------------------------------------------------
+#`{{
+class N-InterfaceInfo:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has  $.interface-init;           # ( gpointer $g-iface, gpointer $iface-data )
+  has  $.interface-finalize;       # ( gpointer $g-iface, gpointer $iface-data )
+  has gpointer $.interface-data;
+
+  submethod BUILD (
+     :$!interface-init,  :$!interface-finalize, gpointer :$!interface-data, 
+  ) {
+  }
+
+  method COERCE ( $no --> N-InterfaceInfo ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-InterfaceInfo, $no)
+  }
+}
+}}
+
+#`{{ Deprecated in modern GObject
+#-------------------------------------------------------------------------------
+class N-TypeInstance:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has  $.g-class;
+
+  submethod BUILD (
+     :$!g-class, 
+  ) {
+  }
+
+  method COERCE ( $no --> N-TypeInstance ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-TypeInstance, $no)
+  }
+}
+}}
+
+#`{{
+#-------------------------------------------------------------------------------
+class N-TypeInfo:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has guint16 $.class-size;
+  has gpointer $.base-init;           # init function
+  has gpointer $.base-finalize;       # finalize function
+  has gpointer $.class-init;          # class init
+  has gpointer $.class-finalize;      # class finalize
+  has gpointer $.class-data;          # User-supplied data passed to the class init/finalize
+  has guint16 $.instance-size;
+  has guint16 $.n-preallocs;
+  has  $.instance-init;       # ( N-Object $instance, gpointer $g-class )
+  has N-Object $.value-table;
+
+  submethod BUILD (
+    guint16 :$!class-size,  :$!base-init,  :$!base-finalize,  :$!class-init,  :$!class-finalize, gpointer :$!class-data, guint16 :$!instance-size, guint16 :$!n-preallocs,  :$!instance-init, 
+  ) {
+  }
+
+  submethod TWEAK (
+    N-Object :$value-table, 
+  ) {
+    $!value-table := $value-table if ?$value-table;
+}
+
+  method COERCE ( $no --> N-TypeInfo ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-TypeInfo, $no)
+  }
+}
+}}
+
+#-------------------------------------------------------------------------------
+class N-TypeQuery:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has GType $.type;
+  has Str $.type-name;
+  has guint $.class-size;
+  has guint $.instance-size;
+
+  submethod BUILD (
+    GType :$!type, Str :$!type-name, guint :$!class-size, guint :$!instance-size, 
+  ) {
+  }
+
+  method COERCE ( $no --> N-TypeQuery ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-TypeQuery, $no)
+  }
+}
+
+
+#-------------------------------------------------------------------------------
+class N-TypeFundamentalInfo:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has GFlag $.type-flags;        # GTypeFundamentalFlags _UA_
+
+  submethod BUILD (
+    GFlag :$!type-flags, 
+  ) {
+  }
+
+  method COERCE ( $no --> N-TypeFundamentalInfo ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-TypeFundamentalInfo, $no)
+  }
+}
+
+#`{{
+#-------------------------------------------------------------------------------
+class N-TypeValueTable:auth<github:MARTIMM>:api<2> is export is repr('CStruct') {
+
+  has $.value-init;
+  has $.value-free;
+  has $.value-copy;
+  has $.value-peek-pointer;
+  has Str $.collect-format;
+  has $.collect-value;
+  has Str $.lcopy-format;
+  has $.lcopy-value;
+
+  submethod BUILD (
+    Str :$!collect-format, Str :$!lcopy-format, 
+  ) {
+  }
+
+  method COERCE ( $no --> N-TypeValueTable ) {
+    note "Coercing from {$no.^name} to ", self.^name if $Gnome::N::x-debug;
+    nativecast( N-TypeValueTable, $no)
+  }
+}
+}}
+
+#-------------------------------------------------------------------------------
+#--[Union Structure]------------------------------------------------------------
+#-------------------------------------------------------------------------------
+#`{{
+# This is an opaque type of which fields are not available.
+class N-TypeCValue is export is repr('CPointer') { }
+}}
+
+#-------------------------------------------------------------------------------
+#--[Constants]------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+constant G_TYPE_FUNDAMENTAL_MAX is export = 255;
+constant G_TYPE_RESERVED_BSE_LAST is export = 48;
+constant G_TYPE_RESERVED_BSE_FIRST is export = 32;
+constant G_TYPE_RESERVED_GLIB_FIRST is export = 22;
+constant G_TYPE_RESERVED_USER_FIRST is export = 49;
+constant G_TYPE_RESERVED_GLIB_LAST is export = 31;
+constant G_TYPE_FLAG_RESERVED_ID_BIT is export = 1;
+constant G_TYPE_FUNDAMENTAL_SHIFT is export = 2;
+
+constant G_TYPE_INVALID is export = 0 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_NONE is export = 1 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_INTERFACE is export = 2 +< G_TYPE_FUNDAMENTAL_SHIFT;
+
+constant G_TYPE_CHAR is export = 3 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_UCHAR is export = 4 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_BOOLEAN is export = 5 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_INT is export = 6 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_UINT is export = 7 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_LONG is export = 8 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_ULONG is export = 9 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_INT64 is export = 10 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_UINT64 is export = 11 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_ENUM is export = 12 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_FLAGS is export = 13 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_FLOAT is export = 14 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_DOUBLE is export = 15 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_STRING is export = 16 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_POINTER is export = 17 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_BOXED is export = 18 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_PARAM is export = 19 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_OBJECT is export = 20 +< G_TYPE_FUNDAMENTAL_SHIFT;
+constant G_TYPE_VARIANT is export = 21 +< G_TYPE_FUNDAMENTAL_SHIFT;
+
+#-------------------------------------------------------------------------------
+#--[Bitfields]------------------------------------------------------------------
+#-------------------------------------------------------------------------------
+enum GTypeDebugFlags is export (
+  :G_TYPE_DEBUG_NONE(0), :G_TYPE_DEBUG_OBJECTS(1), :G_TYPE_DEBUG_SIGNALS(2), :G_TYPE_DEBUG_INSTANCE_COUNT(4), :G_TYPE_DEBUG_MASK(7)
+);
+
+enum GTypeFlags is export (
+  :G_TYPE_FLAG_NONE(0), :G_TYPE_FLAG_ABSTRACT(16), :G_TYPE_FLAG_VALUE_ABSTRACT(32), :G_TYPE_FLAG_FINAL(64), :G_TYPE_FLAG_DEPRECATED(128)
+);
+
+enum GTypeFundamentalFlags is export (
+  :G_TYPE_FLAG_CLASSED(1), :G_TYPE_FLAG_INSTANTIATABLE(2), :G_TYPE_FLAG_DERIVABLE(4), :G_TYPE_FLAG_DEEP_DERIVABLE(8)
+);
+
+#-------------------------------------------------------------------------------
+#--[Standalone functions]-------------------------------------------------------
+#-------------------------------------------------------------------------------
+
+my Hash $methods = %(
+  
+  #--[Functions]----------------------------------------------------------------
+  type-add-class-cache-func => %( :type(Function), :is-symbol<g_type_add_class_cache_func>, :parameters([ gpointer, :( gpointer $cache-data,  $g-class )]), ),
+  type-add-class-private => %( :type(Function), :is-symbol<g_type_add_class_private>, :parameters([ GType, gsize]), ),
+  type-add-instance-private => %( :type(Function), :is-symbol<g_type_add_instance_private>, :returns(gint), :parameters([ GType, gsize]), ),
+  type-add-interface-check => %( :type(Function), :is-symbol<g_type_add_interface_check>, :parameters([ gpointer, :( gpointer $check-data, gpointer $g-iface )]), ),
+  type-add-interface-dynamic => %( :type(Function), :is-symbol<g_type_add_interface_dynamic>, :parameters([ GType, GType, N-Object]), ),
+  type-add-interface-static => %( :type(Function), :is-symbol<g_type_add_interface_static>, :parameters([ GType, GType, N-Object]), ),
+  #type-check-class-cast => %( :type(Function), :is-symbol<g_type_check_class_cast>, :parameters([ , GType]), ),
+  #type-check-class-is-a => %( :type(Function), :is-symbol<g_type_check_class_is_a>, :returns(gboolean), :parameters([ , GType]), ),
+  type-check-instance => %( :type(Function), :is-symbol<g_type_check_instance>, :returns(gboolean), :parameters([N-Object]), ),
+  type-check-instance-cast => %( :type(Function), :is-symbol<g_type_check_instance_cast>, :returns(N-Object), :parameters([ N-Object, GType]), ),
+  type-check-instance-is-a => %( :type(Function), :is-symbol<g_type_check_instance_is_a>, :returns(gboolean), :parameters([ N-Object, GType]), ),
+  type-check-instance-is-fundamentally-a => %( :type(Function), :is-symbol<g_type_check_instance_is_fundamentally_a>, :returns(gboolean), :parameters([ N-Object, GType]), ),
+  type-check-is-value-type => %( :type(Function), :is-symbol<g_type_check_is_value_type>, :returns(gboolean), :parameters([GType]), ),
+  type-check-value => %( :type(Function), :is-symbol<g_type_check_value>, :returns(gboolean), :parameters([N-Object]), ),
+  type-check-value-holds => %( :type(Function), :is-symbol<g_type_check_value_holds>, :returns(gboolean), :parameters([ N-Object, GType]), ),
+  #type-children => %( :type(Function), :is-symbol<g_type_children>, :parameters([ GType, gint-ptr]), ),
+  type-class-adjust-private-offset => %( :type(Function), :is-symbol<g_type_class_adjust_private_offset>, :parameters([ gpointer, gint-ptr]), ),
+  type-class-peek => %( :type(Function), :is-symbol<g_type_class_peek>, :returns(gpointer), :parameters([GType]), ),
+  type-class-peek-static => %( :type(Function), :is-symbol<g_type_class_peek_static>, :returns(gpointer), :parameters([GType]), ),
+  type-class-ref => %( :type(Function), :is-symbol<g_type_class_ref>, :returns(gpointer), :parameters([GType]), ),
+  type-create-instance => %( :type(Function), :is-symbol<g_type_create_instance>, :returns(N-Object), :parameters([GType]), ),
+  type-default-interface-peek => %( :type(Function), :is-symbol<g_type_default_interface_peek>, :returns(gpointer), :parameters([GType]), ),
+  type-default-interface-ref => %( :type(Function), :is-symbol<g_type_default_interface_ref>, :returns(gpointer), :parameters([GType]), ),
+  type-default-interface-unref => %( :type(Function), :is-symbol<g_type_default_interface_unref>, :parameters([gpointer]), ),
+  type-depth => %( :type(Function), :is-symbol<g_type_depth>, :returns(guint), :parameters([GType]), ),
+  type-ensure => %( :type(Function), :is-symbol<g_type_ensure>, :parameters([GType]), ),
+  type-free-instance => %( :type(Function), :is-symbol<g_type_free_instance>, :parameters([N-Object]), ),
+  type-from-name => %( :type(Function), :is-symbol<g_type_from_name>, :returns(GType), :parameters([Str]), ),
+  type-fundamental => %( :type(Function), :is-symbol<g_type_fundamental>, :returns(GType), :parameters([GType]), ),
+  type-fundamental-next => %( :type(Function), :is-symbol<g_type_fundamental_next>, :returns(GType), ),
+  type-get-instance-count => %( :type(Function), :is-symbol<g_type_get_instance_count>, :returns(gint), :parameters([GType]), ),
+  type-get-plugin => %( :type(Function), :is-symbol<g_type_get_plugin>, :returns(N-Object), :parameters([GType]), ),
+  type-get-qdata => %( :type(Function), :is-symbol<g_type_get_qdata>, :returns(gpointer), :parameters([ GType, GQuark]), ),
+  type-get-type-registration-serial => %( :type(Function), :is-symbol<g_type_get_type_registration_serial>, :returns(guint), ),
+  type-init => %( :type(Function), :is-symbol<g_type_init>, :deprecated, :deprecated-version<2.36>, ),
+  #type-init-with-debug-flags => %( :type(Function), :is-symbol<g_type_init_with_debug_flags>, :parameters([UInt]), :deprecated, :deprecated-version<2.36>, ),
+  type-interface-add-prerequisite => %( :type(Function), :is-symbol<g_type_interface_add_prerequisite>, :parameters([ GType, GType]), ),
+  type-interface-get-plugin => %( :type(Function), :is-symbol<g_type_interface_get_plugin>, :returns(N-Object), :parameters([ GType, GType]), ),
+  type-interface-instantiatable-prerequisite => %( :type(Function), :is-symbol<g_type_interface_instantiatable_prerequisite>, :returns(GType), :parameters([GType]), ),
+  type-interface-peek => %( :type(Function), :is-symbol<g_type_interface_peek>, :returns(gpointer), :parameters([ gpointer, GType]), ),
+  #type-interface-prerequisites => %( :type(Function), :is-symbol<g_type_interface_prerequisites>, :parameters([ GType, gint-ptr]), ),
+  #type-interfaces => %( :type(Function), :is-symbol<g_type_interfaces>, :parameters([ GType, gint-ptr]), ),
+  type-is-a => %( :type(Function), :is-symbol<g_type_is_a>, :returns(gboolean), :parameters([ GType, GType]), ),
+  type-name => %( :type(Function), :is-symbol<g_type_name>, :returns(Str), :parameters([GType]), ),
+  #type-name-from-class => %( :type(Function), :is-symbol<g_type_name_from_class>, :returns(Str), ),
+  type-name-from-instance => %( :type(Function), :is-symbol<g_type_name_from_instance>, :returns(Str), :parameters([N-Object]), ),
+  type-next-base => %( :type(Function), :is-symbol<g_type_next_base>, :returns(GType), :parameters([ GType, GType]), ),
+  type-parent => %( :type(Function), :is-symbol<g_type_parent>, :returns(GType), :parameters([GType]), ),
+  type-qname => %( :type(Function), :is-symbol<g_type_qname>, :returns(GQuark), :parameters([GType]), ),
+  type-query => %( :type(Function), :is-symbol<g_type_query>, :parameters([ GType, N-Object]), ),
+  #type-register-dynamic => %( :type(Function), :is-symbol<g_type_register_dynamic>, :returns(GType), :parameters([UInt]), ),
+  #type-register-fundamental => %( :type(Function), :is-symbol<g_type_register_fundamental>, :returns(GType), :parameters([UInt]), ),
+  #type-register-static => %( :type(Function), :is-symbol<g_type_register_static>, :returns(GType), :parameters([UInt]), ),
+  #type-register-static-simple => %( :type(Function), :is-symbol<g_type_register_static_simple>, :returns(GType), :parameters([UInt]), ),
+  type-remove-class-cache-func => %( :type(Function), :is-symbol<g_type_remove_class_cache_func>, :parameters([ gpointer, :( gpointer $cache-data,  $g-class )]), ),
+  type-remove-interface-check => %( :type(Function), :is-symbol<g_type_remove_interface_check>, :parameters([ gpointer, :( gpointer $check-data, gpointer $g-iface )]), ),
+  type-set-qdata => %( :type(Function), :is-symbol<g_type_set_qdata>, :parameters([ GType, GQuark, gpointer]), ),
+  type-test-flags => %( :type(Function), :is-symbol<g_type_test_flags>, :returns(gboolean), :parameters([ GType, guint]), ),
+  type-value-table-peek => %( :type(Function), :is-symbol<g_type_value_table_peek>, :returns(N-Object), :parameters([GType]), ),
+);
+
+# This method is recognized in class Gnome::N::TopLevelClassSupport.
+method _fallback-v2 ( Str $name, Bool $_fallback-v2-ok is rw, *@arguments ) {
+  if $methods{$name}:exists {
+    $_fallback-v2-ok = True;
+    return $!routine-caller.call-native-sub(
+      $name, @arguments, $methods
+    );
+  }
+
+  else {
+    callsame;
+  }
+}
+
+
+
+=finish
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 #-------------------------------------------------------------------------------
@@ -63,7 +383,6 @@ constant G_TYPE_VARIANT is export = 21 +< G_TYPE_FUNDAMENTAL_SHIFT;
 
 
 
-=finish
 
 #-------------------------------------------------------------------------------
 method FALLBACK ( $native-sub is copy, |c ) {
