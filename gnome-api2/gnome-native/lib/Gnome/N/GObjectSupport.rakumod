@@ -453,13 +453,11 @@ method !convert-type ( Mu $type, Bool :$type-only = False --> Any ) {
 sub store-signal-info (
   Mu $current-object, Str $signal-type, *@h, *%named-args
 ) {
-  if ? %*ENV<GNOME_GUI_TESTING> {
-    require ::('Gnome::T');
-    my $test = ::('Gnome::T').instance;
+  require ::('Gnome::T');
+  my $test = ::('Gnome::T').instance;
 
-    $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
-      if $test.TEST_PHASE == 1;
-  }
+  $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
+    if $test.TEST_PHASE == 1;
 }
 
 #-------------------------------------------------------------------------------
