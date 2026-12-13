@@ -2,11 +2,13 @@ use v6.d;
 
 use NativeCall;
 
-use Gnome::N::X;
-use Gnome::N::NativeLib;
-use Gnome::N::N-Object;
-use Gnome::N::TopLevelClassSupport;
-use Gnome::N::GlibToRakuTypes;
+use Gnome::Gtk4::Builder:api<2>;
+
+use Gnome::N::X:api<2>;
+use Gnome::N::NativeLib:api<2>;
+use Gnome::N::N-Object:api<2>;
+use Gnome::N::TopLevelClassSupport:api<2>;
+use Gnome::N::GlibToRakuTypes:api<2>;
 
 use YAMLish;
 
@@ -16,37 +18,32 @@ also is Gnome::N::TopLevelClassSupport;
 
 my Gnome::T $instance;
 
-has Array $.test-data = [];
+has Hash $.test-data = %();
+has Hash $.object-data = %();
 has Str $.protocol-file;
-
-#-------------------------------------------------------------------------------
-# Test variables used by Gnome::T. Here they are defined and 'disabled'.
-#my $*TEST_GUI = False;
-has $.TEST_PHASE is rw = 1;
+has Gnome::Gtk4::Builder $.builder;
 
 #-------------------------------------------------------------------------------
 END {
   if ? $instance {
     my Gnome::T $t = $instance;
 
-    dd $t.test-data;
-
-    if $t.TEST_PHASE == 1 {
-      note "Saving gathered protocol data in {$t.protocol-file}";
-#      $t.protocol-file.IO.spurt(save-yaml($t.test-data));
-    }
-
+dd $t.object-data;
     %*ENV<GNOME_GUI_TESTING>:delete;
   }
 }
 
 #-------------------------------------------------------------------------------
 submethod BUILD ( ) {
+note "$?LINE ", self.^name;
 
-  # Variables set to False in TopLevelClassSupport
-  # Turn on gui testing and set default phase
+  if ! $!builder {
+    $!builder .= new-builder;
+    self._set-builder($!builder);
+  }
+
+  # Turn on gui testing
   %*ENV<GNOME_GUI_TESTING> = 1;
-  $!TEST_PHASE = 2;
 
   # Check the options and when found, save any data and remove options
   # from argument list
@@ -55,11 +52,6 @@ submethod BUILD ( ) {
     if $a ~~ m/^'--' PROTOCOL '='?/ {
       $!protocol-file = $a;
       $!protocol-file ~~ s/^'--' PROTOCOL '='?//;
-      @*ARGS.splice( $argi, 1);
-    }
-
-    elsif $a ~~ m/^'--' PHASE1/ {
-      $!TEST_PHASE = 1;
       @*ARGS.splice( $argi, 1);
     }
 
@@ -76,13 +68,9 @@ submethod BUILD ( ) {
     $!protocol-file ~= '.yaml';
   }
 
-#note "$?LINE {$*TEST_GUI}, {$!TEST_PHASE}, {$!protocol-file//'-'}";
-
-  if $!TEST_PHASE == 2 {
-    note "Load protocol data from $!protocol-file";
-#    $!test-data = load-yaml($!protocol-file.IO.slurp);
-#note "$?LINE $!test-data.raku()";
-  }
+  note "Load protocol data from $!protocol-file";
+  $!test-data = load-yaml($!protocol-file.IO.slurp);
+dd $!test-data
 }
 
 #-------------------------------------------------------------------------------
@@ -91,7 +79,28 @@ method new ( ) { ... }
 #-------------------------------------------------------------------------------
 method instance ( --> Gnome::T ) {
   $instance //= self.bless;
+
   $instance
+}
+
+#-------------------------------------------------------------------------------
+method add-object-info ( Mu $object ) {
+
+  my Str $name = $object.^name;
+  $name ~~ s/^ Gnome '::' //;
+  $name ~~ s:g/ '::' /-/;
+#note "$?LINE $name";
+  if $!object-data{$name}:exists {
+    $name ~= $!object-data{$name}<counter>++;
+  }
+
+  else {
+    $!object-data{$name}<counter> = 1;
+    $name ~= $!object-data{$name}<counter>++;
+  }
+
+note "$?LINE $name";
+  $!builder.expose-object( $name, $object);
 }
 
 #-------------------------------------------------------------------------------
@@ -109,3 +118,18 @@ method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
 #-------------------------------------------------------------------------------
 # Initialize the object to process the arguments
 Gnome::T.instance;
+
+
+
+=finish
+
+#-------------------------------------------------------------------------------
+sub store-signal-info (
+  Mu $current-object, Str $signal-type, *@h, *%named-args
+) {
+  require ::('Gnome::T');
+  my $test = ::('Gnome::T').instance;
+
+  $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
+    if $test.TEST_PHASE == 1;
+}
