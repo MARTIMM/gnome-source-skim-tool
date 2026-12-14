@@ -54,9 +54,9 @@ submethod BUILD ( *%options ) {
     $signals-added = True;
   }
 
-#note "$?LINE ", self.^name;
-  if %*ENV<GNOME_GUI_TESTING> {
-    # Prevent processing this object. It comes from Gnome::T and
+  #--[GUI TESTING CODE]---------------------------------------------------------
+  if ? %*ENV<GNOME_GUI_TESTING> {
+    # Prevent processing this object. This call can come from Gnome::T and
     # creates a loop when instantiating it.
     if self.^name ne 'Gnome::Gtk4::Builder' {
       require ::('Gnome::T');
@@ -65,6 +65,7 @@ submethod BUILD ( *%options ) {
       $test.add-object-info(self);
     }
   }
+  #--[END GUI TESTING CODE]-----------------------------------------------------
 
   # Initialize helper
   $!routine-caller .= new(:library(gobject-lib()));
