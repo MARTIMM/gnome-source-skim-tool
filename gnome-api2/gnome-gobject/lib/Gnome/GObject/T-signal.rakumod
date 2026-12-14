@@ -122,8 +122,8 @@ my Hash $methods = %(
   #connect-closure => %( :type(Function), :is-symbol<g_signal_connect_closure>, :returns(gulong), :parameters([ gpointer, Str, N-Object, gboolean]), ),
   #connect-closure-by-id => %( :type(Function), :is-symbol<g_signal_connect_closure_by_id>, :returns(gulong), :parameters([ gpointer, guint, GQuark, N-Object, gboolean]), ),
   #connect-data => %( :type(Function), :is-symbol<g_signal_connect_data>, :returns(gulong), :parameters([UInt]), ),
-  emit => %( :type(Function), :is-symbol<g_signal_emit>, :variable-list, :parameters([ gpointer, guint, GQuark]), ),
-  emit-by-name => %( :type(Function), :is-symbol<g_signal_emit_by_name>, :variable-list, :parameters([ gpointer, Str]), ),
+  emit => %( :type(Function), :is-symbol<g_signal_emit>, :variable-list, :parameters([ N-Object, guint, GQuark]), ),
+  emit-by-name => %( :type(Function), :is-symbol<g_signal_emit_by_name>, :variable-list, :parameters([ N-Object, Str]), ),
   #emit-valist => %( :type(Function), :is-symbol<g_signal_emit_valist>, :parameters([ gpointer, guint, GQuark, ]), ),
   #emitv => %( :type(Function), :is-symbol<g_signal_emitv>, :parameters([ N-Object, guint, GQuark, N-Object]), ),
   #get-invocation-hint => %( :type(Function), :is-symbol<g_signal_get_invocation_hint>, :returns(gint-ptr), :parameters([gpointer]), ),
@@ -153,8 +153,8 @@ my Hash $methods = %(
   #set-va-marshaller => %( :type(Function), :is-symbol<g_signal_set_va_marshaller>, :parameters([ guint, GType, ]), ),
   #stop-emission => %( :type(Function), :is-symbol<g_signal_stop_emission>, :parameters([ gpointer, guint, GQuark]), ),
   #stop-emission-by-name => %( :type(Function), :is-symbol<g_signal_stop_emission_by_name>, :parameters([ gpointer, Str]), ),
-
 );
+
 # This method is recognized in class Gnome::N::TopLevelClassSupport.
 method _fallback-v2 ( Str $name, Bool $_fallback-v2-ok is rw, *@arguments ) {
   if $methods{$name}:exists {
