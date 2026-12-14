@@ -4,16 +4,19 @@ use NativeCall;
 
 use Gnome::Gtk4::Builder:api<2>;
 
-use Gnome::N::X:api<2>;
+use Gnome::GObject::T-signal:api<2>;
+use Gnome::GObject::T-type:api<2>;
+
 use Gnome::N::NativeLib:api<2>;
 use Gnome::N::N-Object:api<2>;
 use Gnome::N::TopLevelClassSupport:api<2>;
 use Gnome::N::GlibToRakuTypes:api<2>;
+use Gnome::N::X:api<2>;
 
 use YAMLish;
 
 #-------------------------------------------------------------------------------
-unit class Gnome::T;
+unit class Gnome::T4;
 also is Gnome::N::TopLevelClassSupport;
 
 my Gnome::T $instance;
@@ -23,24 +26,25 @@ has Hash $.object-data = %();
 has Str $.protocol-file;
 has Gnome::Gtk4::Builder $.builder;
 
+has Gnome::GObject::T-signal $!signal;
+
 #-------------------------------------------------------------------------------
 END {
   if ? $instance {
-    my Gnome::T $t = $instance;
+    # only after the users gui is created and displayed we can start the tests
+    $instance.run-test-protocol;
 
-dd $t.object-data;
+#dd $t.object-data;
     %*ENV<GNOME_GUI_TESTING>:delete;
   }
 }
 
 #-------------------------------------------------------------------------------
 submethod BUILD ( ) {
-note "$?LINE ", self.^name;
 
-  if ! $!builder {
-    $!builder .= new-builder;
-    self._set-builder($!builder);
-  }
+  $!signal .= new;
+  $!builder .= new-builder;
+  self._set-builder($!builder);
 
   # Turn on gui testing
   %*ENV<GNOME_GUI_TESTING> = 1;
@@ -49,9 +53,9 @@ note "$?LINE ", self.^name;
   # from argument list
   my Int $argi = @*ARGS.elems - 1;
   for @*ARGS.reverse -> $a {
-    if $a ~~ m/^'--' PROTOCOL '='?/ {
+    if $a ~~ m/^'--' T '='?/ {
       $!protocol-file = $a;
-      $!protocol-file ~~ s/^'--' PROTOCOL '='?//;
+      $!protocol-file ~~ s/^'--' T '='?//;
       @*ARGS.splice( $argi, 1);
     }
 
@@ -70,7 +74,9 @@ note "$?LINE ", self.^name;
 
   note "Load protocol data from $!protocol-file";
   $!test-data = load-yaml($!protocol-file.IO.slurp);
-dd $!test-data
+
+  #TODO Too early to test, applications gui needs to be build
+  #self.run-test-protocol;
 }
 
 #-------------------------------------------------------------------------------
@@ -113,6 +119,25 @@ method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
     :widget($current-object.^name), :$signal-type,
     :arguments(@h), :options(%named-args)
   );
+}
+
+#-------------------------------------------------------------------------------
+method run-test-protocol ( ) {
+Gnome::N::debug(:on);
+  for @($!test-data<test-protocol>) {
+note "$?LINE {.gist()}";
+    if .<test> eq 'emit-signal' {
+      self.emit-signal( .<widget>, .<signal>);
+    }
+  }
+Gnome::N::debug(:off);
+}
+
+#-------------------------------------------------------------------------------
+method emit-signal ( Str $widget, Str $signal ) {
+note "$?LINE $widget, $signal";
+  my N-Object $object = $!builder.get-object($widget);
+  $!signal.emit-by-name( $object, $signal);
 }
 
 #-------------------------------------------------------------------------------
