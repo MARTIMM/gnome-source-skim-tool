@@ -3,6 +3,7 @@ use v6.d;
 use NativeCall;
 
 use Gnome::Gtk4::Builder:api<2>;
+use Gnome::Gtk4::Window:api<2>;
 
 use Gnome::GObject::T-signal:api<2>;
 use Gnome::GObject::T-type:api<2>;
@@ -19,7 +20,7 @@ use YAMLish;
 unit class Gnome::T4;
 also is Gnome::N::TopLevelClassSupport;
 
-my Gnome::T $instance;
+my Gnome::T4 $instance;
 
 has Hash $.test-data = %();
 has Hash $.object-data = %();
@@ -32,7 +33,7 @@ has Gnome::GObject::T-signal $!signal;
 END {
   if ? $instance {
     # only after the users gui is created and displayed we can start the tests
-    $instance.run-test-protocol;
+    #$instance.run-test-protocol;
 
 #dd $t.object-data;
     %*ENV<GNOME_GUI_TESTING>:delete;
@@ -76,14 +77,18 @@ submethod BUILD ( ) {
   $!test-data = load-yaml($!protocol-file.IO.slurp);
 
   #TODO Too early to test, applications gui needs to be build
-  #self.run-test-protocol;
+
+  my $start-time = now + 1;
+  my Promise $p = Promise.at($start-time).then( {
+    self.run-test-protocol;
+  });
 }
 
 #-------------------------------------------------------------------------------
 method new ( ) { ... }
 
 #-------------------------------------------------------------------------------
-method instance ( --> Gnome::T ) {
+method instance ( --> Gnome::T4 ) {
   $instance //= self.bless;
 
   $instance
@@ -123,6 +128,17 @@ method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
 
 #-------------------------------------------------------------------------------
 method run-test-protocol ( ) {
+  # Wait for window widget to appear
+  while $!object-data<Gtk4Window>:!exists {
+    sleep(0.5);
+  }
+
+  my $window-name = 'Gtk4Window' ~ ($!object-data<Gtk4Window><counter> - 1).Str;
+  my Gnome::Gtk4::Window() $window = $!builder.get-object($window-name);
+  while ! $window.is-visible {
+    sleep(0.5);
+  }
+
 Gnome::N::debug(:on);
   for @($!test-data<test-protocol>) {
 note "$?LINE {.gist()}";
@@ -142,7 +158,7 @@ note "$?LINE $widget, $signal";
 
 #-------------------------------------------------------------------------------
 # Initialize the object to process the arguments
-Gnome::T.instance;
+Gnome::T4.instance;
 
 
 
