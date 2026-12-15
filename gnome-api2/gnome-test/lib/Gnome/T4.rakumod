@@ -23,20 +23,13 @@ also is Gnome::N::TopLevelClassSupport;
 
 my Gnome::T4 $instance;
 
-has Hash $.test-data = %();
-has Hash $.object-data = %();
-has Str $.protocol-file;
-has Gnome::Gtk4::Builder $.builder;
+has Hash $!test-data = %();
+has Hash $!object-data = %();
+has Str $!protocol-file;
+has Str $!start-protocol;
+has Gnome::Gtk4::Builder $!builder;
 
 has Gnome::GObject::T-signal $!signal;
-
-#-------------------------------------------------------------------------------
-END {
-  if ? $instance {
-#dd $t.object-data;
-    %*ENV<GNOME_GUI_TESTING>:delete;
-  }
-}
 
 #-------------------------------------------------------------------------------
 submethod BUILD ( ) {
@@ -52,23 +45,19 @@ submethod BUILD ( ) {
   # from argument list
   my Int $argi = @*ARGS.elems - 1;
   for @*ARGS.reverse -> $a {
-    if $a ~~ m/^'--' T '='?/ {
+    if $a ~~ m/^ '--' PROTOCOL_FILE '='?/ {
       $!protocol-file = $a;
-      $!protocol-file ~~ s/^'--' T '='?//;
+      $!protocol-file ~~ s/^'--' PROTOCOL_FILE '='?//;
+      @*ARGS.splice( $argi, 1);
+    }
+
+    elsif $a ~~ m/^ '--' START_PROTOCOL '='?/ {
+      $!start-protocol = $a;
+      $!start-protocol ~~ s/^'--' START_PROTOCOL '='?//;
       @*ARGS.splice( $argi, 1);
     }
 
     $argi--;
-  }
-
-  # If there is no file, choose the name of the program.
-  if ! $!protocol-file {
-    $!protocol-file = $*PROGRAM-NAME;
-    $!protocol-file ~~ s/\. \w* $/.yaml/;
-  }
-
-  elsif $!protocol-file !~~ m/ \. yaml $/ {
-    $!protocol-file ~= '.yaml';
   }
 
   note "Load protocol data from $!protocol-file";
@@ -122,7 +111,7 @@ method show-fields ( %test ) {
 
 #-------------------------------------------------------------------------------
 method run-test-protocol ( ) {
-  for @($!test-data<test-protocol>) {
+  for @($!test-data{$!start-protocol}) {
 
     self.show-fields($_);
     when .<test> eq 'wait-available' {
@@ -190,30 +179,3 @@ method emit-signal ( Str $widget, Str $signal, @args ) {
 # Initialize the object to process the arguments
 Gnome::T4.instance;
 
-
-
-=finish
-
-
-#-------------------------------------------------------------------------------
-method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
-  note "$?LINE add-signal-info, $signal-type, ", $current-object.^name;
-  note "$?LINE @h.raku()";
-  note "$?LINE %named-args.raku()";
-
-  $!test-data.push: %(
-    :widget($current-object.^name), :$signal-type,
-    :arguments(@h), :options(%named-args)
-  );
-}
-
-#-------------------------------------------------------------------------------
-sub store-signal-info (
-  Mu $current-object, Str $signal-type, *@h, *%named-args
-) {
-  require ::('Gnome::T4');
-  my $test = ::('Gnome::T4').instance;
-
-  $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
-    if $test.TEST_PHASE == 1;
-}
