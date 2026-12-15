@@ -1,8 +1,6 @@
 
 #my $t0 = now;
 
-use Gnome::Glib::N-MainLoop:api<2>;
-
 use Gnome::Gtk4::Button:api<2>;
 use Gnome::Gtk4::Window:api<2>;
 use Gnome::Gtk4::Grid:api<2>;
@@ -11,6 +9,8 @@ use Gnome::N::GlibToRakuTypes:api<2>;
 use Gnome::N::N-Object:api<2>;
 #use Gnome::N::X:api<2>;
 #Gnome::N::debug(:on);
+
+use Gnome::Glib::N-MainLoop:api<2>;
 
 
 constant Window = Gnome::Gtk4::Window;
