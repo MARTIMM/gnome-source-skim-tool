@@ -12,7 +12,8 @@ use Gnome::N::NativeLib:api<2>;
 use Gnome::N::N-Object:api<2>;
 use Gnome::N::TopLevelClassSupport:api<2>;
 use Gnome::N::GlibToRakuTypes:api<2>;
-use Gnome::N::X:api<2>;
+#use Gnome::N::X:api<2>;
+#Gnome::N::debug(:on);
 
 use YAMLish;
 
@@ -32,9 +33,6 @@ has Gnome::GObject::T-signal $!signal;
 #-------------------------------------------------------------------------------
 END {
   if ? $instance {
-    # only after the users gui is created and displayed we can start the tests
-    #$instance.run-test-protocol;
-
 #dd $t.object-data;
     %*ENV<GNOME_GUI_TESTING>:delete;
   }
@@ -76,8 +74,8 @@ submethod BUILD ( ) {
   note "Load protocol data from $!protocol-file";
   $!test-data = load-yaml($!protocol-file.IO.slurp);
 
-  #TODO Too early to test, applications gui needs to be build
-
+  # Start thread to do testing from there. In the mean time the GUI can be
+  # build. User must provide tests to start testing at the proper moment
   my $start-time = now + 1;
   my Promise $p = Promise.at($start-time).then( {
     self.run-test-protocol;
@@ -97,22 +95,105 @@ method instance ( --> Gnome::T4 ) {
 #-------------------------------------------------------------------------------
 method add-object-info ( Mu $object ) {
 
+  # Make a name to store the Builder. Gnome::Gtk4::Label -> Gtk4-Label
   my Str $name = $object.^name;
   $name ~~ s/^ Gnome '::' //;
   $name ~~ s:g/ '::' /-/;
-#note "$?LINE $name";
-  if $!object-data{$name}:exists {
-    $name ~= $!object-data{$name}<counter>++;
-  }
 
-  else {
-    $!object-data{$name}<counter> = 1;
-    $name ~= $!object-data{$name}<counter>++;
-  }
+  # Check if $name is already there. If not, make a
+  # new entry and set counter to 1
+  $!object-data{$name}<counter> = 1 if $!object-data{$name}:!exists;
+  $name ~= $!object-data{$name}<counter>++;
 
-note "$?LINE $name";
+  # Store name and object in Builder. Get it with '.get-object($name)'.
   $!builder.expose-object( $name, $object);
+#sleep(0.5);
+  note "Created '{$object.^name}' with test label '$name'";
 }
+
+#-------------------------------------------------------------------------------
+method show-fields ( %test ) {
+  note "\n", 'test'.fmt('%10s'), ': ', %test<test>.fmt('%-50s');
+  for %test.kv -> $k, $v {
+    next if $k eq 'test';
+    note $k.fmt('%10s'), ': ', $v.fmt('%-50s');
+  }
+}
+
+#-------------------------------------------------------------------------------
+method run-test-protocol ( ) {
+  for @($!test-data<test-protocol>) {
+
+    self.show-fields($_);
+    when .<test> eq 'wait-available' {
+      self.wait-available( .<widget>, .<wait-time> // 1.0);
+    }
+
+    when .<test> eq 'wait-result' {
+      self.wait-result(
+        .<widget>, .<type>, .<method>, .<args> // @, <opts> // %,
+        .<result>, .<wait-time> // 1.0
+      );
+    }
+
+    when .<test> eq 'emit-signal' {
+      self.emit-signal( .<widget>, .<signal>, .<args> // @);
+    }
+
+    when .<test> eq 'finish' {
+      note '';
+      last;
+    }
+  }
+#Gnome::N::debug(:off);
+}
+
+#-------------------------------------------------------------------------------
+=begin pod
+=head2 wait-available
+
+Wait for the availability of an object. The object names are added to a list at the moment they are created. Only the objects inheriting from B<Gnome::GObject::Object> are recognized and made available.
+
+Protocol fields are:
+
+=item test: test name. Must be C<wait-available>.
+=item widget: A object name registered via B<Gnome::GObject::Object> when testing.
+=item wait-time: a value to wait. Defaul value is 1 second.
+
+=end pod
+
+method wait-available ( Str $widget, Num() $wait-time is copy ) {
+  while $!object-data{$widget}:!exists {
+    sleep($wait-time);
+  }
+}
+
+#-------------------------------------------------------------------------------
+method wait-result (
+  Str $widget, Str $type, Str $method, @args, %opts, $result, Num() $wait-time
+) {
+  my N-Object $object = $!builder.get-object($widget);
+  require ::($type);
+  my $o = ::($type).new(:native-object($object));
+  while ! $o._fallback-v2( $method, $, |@args, |%opts) ~~ $result {
+    sleep(0.5);
+  }
+}
+
+#-------------------------------------------------------------------------------
+method emit-signal ( Str $widget, Str $signal, @args ) {
+  my N-Object $object = $!builder.get-object($widget);
+  $!signal.emit-by-name( $object, $signal, |@args);
+}
+
+#-------------------------------------------------------------------------------
+# Initialize the object to process the arguments
+Gnome::T4.instance;
+
+
+
+=finish
+
 
 #-------------------------------------------------------------------------------
 method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
@@ -127,49 +208,11 @@ method add-signal-info ( Mu $current-object, $signal-type, @h, %named-args ) {
 }
 
 #-------------------------------------------------------------------------------
-method run-test-protocol ( ) {
-  # Wait for window widget to appear
-  while $!object-data<Gtk4Window>:!exists {
-    sleep(0.5);
-  }
-
-  my $window-name = 'Gtk4Window' ~ ($!object-data<Gtk4Window><counter> - 1).Str;
-  my Gnome::Gtk4::Window() $window = $!builder.get-object($window-name);
-  while ! $window.is-visible {
-    sleep(0.5);
-  }
-
-Gnome::N::debug(:on);
-  for @($!test-data<test-protocol>) {
-note "$?LINE {.gist()}";
-    if .<test> eq 'emit-signal' {
-      self.emit-signal( .<widget>, .<signal>);
-    }
-  }
-Gnome::N::debug(:off);
-}
-
-#-------------------------------------------------------------------------------
-method emit-signal ( Str $widget, Str $signal ) {
-note "$?LINE $widget, $signal";
-  my N-Object $object = $!builder.get-object($widget);
-  $!signal.emit-by-name( $object, $signal);
-}
-
-#-------------------------------------------------------------------------------
-# Initialize the object to process the arguments
-Gnome::T4.instance;
-
-
-
-=finish
-
-#-------------------------------------------------------------------------------
 sub store-signal-info (
   Mu $current-object, Str $signal-type, *@h, *%named-args
 ) {
-  require ::('Gnome::T');
-  my $test = ::('Gnome::T').instance;
+  require ::('Gnome::T4');
+  my $test = ::('Gnome::T4').instance;
 
   $test.add-signal-info( $current-object, $signal-type, @h, %named-args)
     if $test.TEST_PHASE == 1;
