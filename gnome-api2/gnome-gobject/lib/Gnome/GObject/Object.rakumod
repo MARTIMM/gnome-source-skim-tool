@@ -54,24 +54,26 @@ submethod BUILD ( *%options ) {
     $signals-added = True;
   }
 
-  #--[GUI TESTING CODE]---------------------------------------------------------
-  if ? %*ENV<GNOME_GUI_TESTING> {
-    # Prevent processing this object. This call can come from Gnome::T4 and
-    # creates a loop when instantiating it.
-    if self.^name ne 'Gnome::Gtk4::Builder' {
-      require ::('Gnome::T4');
-      my $test = ::('Gnome::T4').instance;
-
-      $test.add-object-info(self);
-    }
-  }
-  #--[END GUI TESTING CODE]-----------------------------------------------------
-
   # Initialize helper
   $!routine-caller .= new(:library(gobject-lib()));
 
   # Do not do anything when there is already a valid native object.
-  if self.is-valid { }
+  if self.is-valid {
+    #--[GUI TESTING CODE]-------------------------------------------------------
+    if ? %*ENV<GNOME_GUI_TESTING> {
+      # Prevent processing the Builder object. This call can come from
+      # Gnome::T4 and creates a loop when instantiating it. Also objects
+      # created using native objects are already made before.
+      if self.^name ne 'Gnome::Gtk4::Builder' {
+        require ::('Gnome::T4');
+        my $test = ::('Gnome::T4').instance;
+
+        $test.add-object-info(self);
+      }
+    }
+    #--[END GUI TESTING CODE]---------------------------------------------------
+  }
+
   elsif %options<native-object>:exists { }
 
   #`{{
