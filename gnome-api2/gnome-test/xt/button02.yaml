@@ -1,17 +1,21 @@
-test1:
+wait-for-window:
   # only after the users gui is created and displayed we can start the tests
   - test:             wait-available
-    widget:           Gtk4-Window
+    widget:           Gtk4-Window1
     wait-time:        0.5
 
   - test:             wait-while
-    widget:           Gtk4-Window
+    widget:           Gtk4-Window1
     type:             Gnome::Gtk4::Window
     method:           is-visible
     result:           false
-#    wait-time:        0.5
+    wait-time:        0.5
 #    args: []
 #    opts: {}
+
+test1:
+  - test:             run-test-protocol
+    protocol:         wait-for-window
 
   # Now we can test.
   # The button to test first is created later and called Gtk4-Button2!
