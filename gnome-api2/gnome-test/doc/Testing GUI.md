@@ -1,10 +1,8 @@
 # Testing GUI
 
-Purpose is to test the graphical user interface for Gnome Gtk4 applications. In the past, a start is made for the Gtk3 version in the `:api<1>` repository. Here a new setup for Gtk4 in the `:api<2>` is made from the ground up.
+Purpose is to test the graphical user interface for Gnome Gtk4 applications. In the past, a start is made for the Gtk3 version in the `:api<1>` repository. Here in the `:api<2>` we use the same ideas as done there.
 
 ## Events
-
-In the `:api<1>` version, there were already tests made in the raku test files to test events on widgets. We'll start with that. That is, extending the signal processing, because it might be needed for the GUI tests. Quite a few are also useful for the end user, e.g. block a handler temporarely when a list widget is updated with many new items. For each insertion of an item, it can fire the event handler.
 
 The methods needed/available for event processing are;
 * **Gnome::GObject::Object** using a role **Gnome::N::GObjectSupport** 
@@ -24,19 +22,19 @@ The methods needed/available for event processing are;
 
 Suppose it is possible to add a module containing modules and functions which can make hooks in the user program to test the user interface. We could do something like;
 ```
-raku -MGnome::Test gui-program.raku
+raku -MGnome::T4 gui-program.raku
 ```
-This module must have a `BEGIN { }` block to scan through arguments specially for test purposes. After finding an option, it must be removed before it can make problems e.g. in a `MAIN () { }` block where argumenst and options are defined. The options also must not clash with user options, so make them all uppercase and not too short. An example could be `--TEST-PROTOCOL`.
+This module is of a Singleton type class so it will always have the same source of data when instantiated. It will receive data from other sources like **Gnome::GObject::Object** when it sees that the **Gnome::T4** is available. It tests for the environment variable `GNOME_GUI_TESTING`. The name `T4` is used to show its use for Gtk version 4.
 
 ## Widget ids
 
-All widgets needed to be tested must have an id to look them up and send a signal to evoke an event. A hook should be placed in the `.register-signal()` method because with that method, events are defined, and testing a GUI, it's all about signals and events!
+All widgets needed to be tested must have an id to look them up for any action on the object. It is intercepted in **Gnome::GObject::Object** at widget creation time. It sends the object to the method `.add-object-info()` in **Gnome::T4** where a name is created and stored. The names are taken from the object name where the first part `Gnome::` is removed and the remaining `::` substituted with '-'. Then a count is attached. So, the first created button is labeled `Gtk4-Button1` and the next `Gtk4-Button2`.
 
 Then in that hook, `.expose-object()` from **Gnome::Gtk4::Builder** is used to set an id on the object. The name is created using `.^mro()` with a few of the classes removed and changed into a string with spaces converted into dashes and other characters removed. Furthermore a counter is added to prevent getting the same name. This mostly happens with buttons.
 
 All information about the object can be stored in an array which can be stored in a YAML file. 
 
-The hook in question should only work in testing operation. This is done by testing a boolean value which is set when the testing module **Gnome::Test** is loaded with the `-M` option. This variable is set as an environment variable to make it visible in all classes and roles.
+The hook in question should only work in testing operation. This is done by testing a boolean value which is set when the testing module **Gnome::T4** is loaded with the `-M` option. This variable is set as an environment variable to make it visible in all classes and roles.
 
 ## Testing
 
@@ -53,12 +51,12 @@ However, if a part of the gui changes, phase one must be recreated.
 ## Test procedure, commands and modules
 
 * Test code
-  * Module class **Gnome::T**.
-    * [x] **Gnome::T** is a singleton class. It is initialized in this module.
+  * Module class **Gnome::T4**.
+    * [x] **Gnome::T4** is a singleton class. It is initialized in this module.
     * [x] Set test variable to True in a `BEGIN {}` block.
     * [x] Store phase of test: one or two.
     * [x] Initialize test protocol Hash.
-    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T** at phase 2.
+    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T4** at phase 2.
     * [x] Save Hash in YAML file at phase one in an `END {}` block.
   * In `register-signal` method.
     * [ ] Set a test environment variable. If True, activate hook.
@@ -73,7 +71,7 @@ However, if a part of the gui changes, phase one must be recreated.
         * [ ] Test results somehow.
 
 * Command line
-  * [x] Option `-MGnome::T` to load the module. Defined by the rakudo program, so here there is no work to do.
+  * [x] Option `-MGnome::T4` to load the module. Defined by the rakudo program, so here there is no work to do.
   * [x] Option `--PHASE1` to select the first phase. Otherwise it is meant to be phase 2.
   * [x] Option `--PROTOCOL=<filename>.YAML` to store and use the test protocol. The protocol file is set to the program name and extension '.yaml' by default.
 
