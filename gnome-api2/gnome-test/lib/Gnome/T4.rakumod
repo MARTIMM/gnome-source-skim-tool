@@ -1,6 +1,7 @@
 use v6.d;
 
 use NativeCall;
+use Test;
 
 use Gnome::Gtk4::Builder:api<2>;
 use Gnome::Gtk4::Window:api<2>;
@@ -72,6 +73,8 @@ submethod BUILD ( ) {
     self.run-test-protocol($protocol-key);
     note "Finished testing protocol $protocol-key.",
          " Time spent: ", (now - $t0).fmt('%.3f'), " sec.";
+
+    done-testing;
   });
 }
 
@@ -95,13 +98,45 @@ method add-object-info ( Mu $object ) {
 
   # Check if $name is already there. If not, make a
   # new entry and set counter to 1
-  $!object-data{$name}<counter> = 1 if $!object-data{$name}:!exists;
+  if $!object-data{$name}:!exists {
+    $!object-data{$name} = %();
+    $!object-data{$name}<counter> = 1;
+
+    $!object-data{$name}<data> = CArray[gint].new(1);
+    $object.set-data( $name, $!object-data{$name}<data>);
+
+#note "$?LINE, $name, $!object-data{$name}.gist()";
+    $name ~= $!object-data{$name}<counter>++;
+    $!builder.expose-object( $name, $object);
+    note "Created '{$object.^name}' with test label '$name'";
+  }
+
+  else {
+    # It is enough to test the definedness of the pointer
+    my $data = $object.get-data($name);
+#note "$?LINE, $name, ", $data.raku();
+    if ! $data {
+      $!object-data{$name}<data> = CArray[gint].new(1);
+      $object.set-data( $name, $!object-data{$name}<data>);
+
+#note "$?LINE, $name, $!object-data{$name}.raku()";
+      $name ~= $!object-data{$name}<counter>++;
+      $!builder.expose-object( $name, $object);
+
+      note "Created '{$object.^name}' with test label '$name'";
+    }
+  }
+
+
+
+#`{{
   $name ~= $!object-data{$name}<counter>++;
 
   # Store name and object in Builder. Get it with '.get-object($name)'.
   $!builder.expose-object( $name, $object);
 #sleep(0.5);
   note "Created '{$object.^name}' with test label '$name'";
+}}
 }
 
 #-------------------------------------------------------------------------------
@@ -149,6 +184,13 @@ method run-test-protocol ( Str $protocol-key ) {
       when .<test> eq 'finish' {
         note '';
         last;
+      }
+
+      when .<test> eq 'check-state' {
+        self.check-state(
+          .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
+          .<result> #, .<wait-time> // 1.0
+        );
       }
 
       when .<test> eq 'run-test-protocol' {
@@ -216,6 +258,23 @@ method wait-while (
     sleep($wait-time);
   }
 #note "$?LINE $method, $_fallback-v2-ok. $r";
+}
+
+#-------------------------------------------------------------------------------
+method check-state (
+  Str $widget, Str $type,
+  Str $method, Array $args, Hash $opts,
+  $result #, Rat() $wait-time,
+) {
+  my N-Object $object = $!builder.get-object($widget);
+  require ::($type);
+  my $o = ::($type).new(:native-object($object));
+  my Bool $_fallback-v2-ok = False;
+  
+  my $r = $o._fallback-v2(
+    $method, $_fallback-v2-ok, |$args, |$opts
+  );
+  is $r, $result, "check-state: .$method\() on $widget -> $r";
 }
 
 #-------------------------------------------------------------------------------
