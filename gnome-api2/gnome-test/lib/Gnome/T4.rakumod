@@ -152,7 +152,15 @@ method run-test-protocol ( Str $protocol-key ) {
       }
 
       when .<test> eq 'run-test-protocol' {
-        self.run-test-protocol(.<protocol>);
+        if .<protocol> ~~ Array {
+          for @(.<protocol>) -> $p {
+            self.run-test-protocol($p);
+          }
+        }
+
+        else {
+          self.run-test-protocol(.<protocol>);
+        }
       }
 
       when .<test> eq 'emit-signal' {
