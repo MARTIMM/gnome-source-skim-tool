@@ -1,3 +1,9 @@
+#-------------------------------------------------------------------------------
+prepare:
+  - test:             step-wait
+    wait-time:        0.0
+
+#-------------------------------------------------------------------------------
 wait-for-window:
   # only after the users gui is created and displayed we can start the tests
   - test:             wait-available
@@ -13,7 +19,11 @@ wait-for-window:
 #    args: []
 #    opts: {}
 
+#-------------------------------------------------------------------------------
 test1:
+  - test:             run-test-protocol
+    protocol:         prepare
+
   - test:             run-test-protocol
     protocol:         wait-for-window
 
@@ -26,6 +36,23 @@ test1:
 
   - test:             emit-signal
     widget:           Gtk4-Button1
+    signal:           clicked
+#    args: []
+
+  - test:             finish
+
+#-------------------------------------------------------------------------------
+test2:
+  - test:             run-test-protocol
+    protocol:         prepare
+
+  - test:             run-test-protocol
+    protocol:         wait-for-window
+
+  # Now we can test.
+  # The button to test first is created later and called Gtk4-Button2!
+  - test:             emit-signal
+    widget:           Gtk4-Button2
     signal:           clicked
 #    args: []
 

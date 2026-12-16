@@ -28,6 +28,7 @@ has Hash $!object-data = %();
 has Gnome::Gtk4::Builder $!builder;
 
 has Gnome::GObject::T-signal $!signal;
+has Rat $!step-wait = 0.0;
 
 #-------------------------------------------------------------------------------
 submethod BUILD ( ) {
@@ -67,7 +68,10 @@ submethod BUILD ( ) {
   # build. User must provide tests to start testing at the proper moment
   my $start-time = now + 1;
   my Promise $p = Promise.at($start-time).then( {
+    my $t0 = now;
     self.run-test-protocol($protocol-key);
+    note "Finished testing protocol $protocol-key.",
+         " Time spent: ", (now - $t0).fmt('%.3f'), " sec.";
   });
 }
 
@@ -123,43 +127,46 @@ method show-fields ( Str $protocol-key, %test ) {
 #-------------------------------------------------------------------------------
 method run-test-protocol ( Str $protocol-key ) {
 
-  for @($!test-data{$protocol-key}) {
-    self.show-fields( $protocol-key, $_);
+  for @($!test-data{$protocol-key}) -> $test {
+    self.show-fields( $protocol-key, $test);
+    with $test {
 
-    when .<test> eq 'wait-available' {
-      self.wait-available( .<widget>, .<wait-time> // 1.0);
+      when .<test> eq 'step-wait' {
+        $!step-wait = (.<wait-time> // 0.0).Rat;
+      }
+
+      when .<test> eq 'wait-available' {
+        self.wait-available( .<widget>, .<wait-time> // 1.0);
+      }
+
+      when .<test> eq 'wait-while' {
+        self.wait-while(
+          .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
+          .<result>, .<wait-time> // 1.0
+        );
+      }
+
+      when .<test> eq 'finish' {
+        note '';
+        last;
+      }
+
+      when .<test> eq 'run-test-protocol' {
+        self.run-test-protocol(.<protocol>);
+      }
+
+      when .<test> eq 'emit-signal' {
+        self.emit-signal( .<widget>, .<signal>, .<args> // []);
+      }
+
+      default {
+        note "Test option {.<test>} not implemented";
+      }
     }
 
-    when .<test> eq 'wait-while' {
-#next;
-note $?LINE;
-      self.wait-while(
-        .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
-        .<result>, .<wait-time> // 1.0
-      );
-note $?LINE;
-    }
-
-    when .<test> eq 'finish' {
-      note '';
-      last;
-    }
-
-    when .<test> eq 'run-test-protocol' {
-      self.run-test-protocol(.<protocol>);
-    }
-
-    when .<test> eq 'emit-signal' {
-#Gnome::N::debug(:on);
-      self.emit-signal( .<widget>, .<signal>, .<args> // []);
-#Gnome::N::debug(:off);
-    }
-
-    default {
-      note "Test option {.<test>} not implemented";
-    }
+#note "Sleep $!step-wait";
+    sleep($!step-wait) if $!step-wait > 0.0;
   }
-#Gnome::N::debug(:off);
 }
 
 #-------------------------------------------------------------------------------
@@ -176,11 +183,9 @@ Protocol fields are:
 
 =end pod
 
-method wait-available ( Str $widget, Num() $wait-time is copy ) {
+method wait-available ( Str $widget, Rat() $wait-time is copy ) {
   my N-Object $object;
-note $widget, ', ', $object.gist;
   while ! ($object = $!builder.get-object($widget)) {
-note $object.gist;
     sleep($wait-time);
   }
 }
@@ -189,19 +194,20 @@ note $object.gist;
 method wait-while (
   Str $widget, Str $type,
   Str $method, Array $args, Hash $opts,
-  $result, Num() $wait-time,
+  $result, Rat() $wait-time,
 ) {
-note $?LINE, ', ', $widget;
   my N-Object $object = $!builder.get-object($widget);
-note $?LINE, ', ', $object.gist;
   require ::($type);
-note $?LINE;
   my $o = ::($type).new(:native-object($object));
-note $?LINE, ', ', $o.gist;
-  while ! $o._fallback-v2( $method, $, |$args, |$opts) ~~ $result {
-note $?LINE;
+  my Bool $_fallback-v2-ok = False;
+  while ! (my $r = $o._fallback-v2(
+    $method, $_fallback-v2-ok, |$args, |$opts
+  )) ~~ $result {
+
+#note "$?LINE $method, $_fallback-v2-ok. $r";
     sleep($wait-time);
   }
+#note "$?LINE $method, $_fallback-v2-ok. $r";
 }
 
 #-------------------------------------------------------------------------------
