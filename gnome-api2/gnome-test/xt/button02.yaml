@@ -24,8 +24,11 @@ test1:
   - test:             run-test-protocol
     protocol:         [ prepare, wait-for-window ]
 
-#  - test:             run-test-protocol
-#    protocol:        
+  - test:             check-state
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           get-sensitive
+    result:           true
 
   # Now we can test.
   # The button to test first is created later and called Gtk4-Button2!
@@ -33,6 +36,18 @@ test1:
     widget:           Gtk4-Button2
     signal:           clicked
 #    args: []
+
+  - test:             check-state
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           get-sensitive
+    result:           false
+
+  - test:             check-state
+    widget:           Gtk4-Button1
+    type:             Gnome::Gtk4::Button
+    method:           get-sensitive
+    result:           true
 
   - test:             emit-signal
     widget:           Gtk4-Button1
