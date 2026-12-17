@@ -84,6 +84,10 @@ run-test.raku [-T=<protocol-file>] <key> <user-program> <options> <arguments>
 * [x] Option `--T=<filename>.YAML` for the test protocol. The protocol file is set to the program name and extension '.yaml' by default. It becomes the `--PROTOCOL=…` option to start testing on the user program.
 * [x] The `<key>` argument becomes the `--START_PROTOCOL=<key>` option.
 
+Example
+```
+run-test.raku test1 xt/button02.raku
+```
 
 ### Test steps
 
