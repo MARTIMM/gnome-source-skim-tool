@@ -50,7 +50,12 @@ Why testing if the interface works?
   * Module class **Gnome::T4**.
     * [x] **Gnome::T4** is a singleton class. It is initialized in this module.
     * [x] Set environment variable `GNOME_GUI_TESTING`.
-    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T4** at phase 2.
+    * [x] Add the received raku objest in a Hash after checking if the object is stored before.
+    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T4**.
+    * [x] Process the protocol Hash in a thread so it can wait for the gui to complete.
+
+  * Module class **Gnome::GObject::Object**.
+    * [x] if GNOME_GUI_TESTING is set, send the raku object to `.add-object-info()`.
 
 * Command line
   * [x] Option `-MGnome::T4` to load the module. Defined by the rakudo program, so for this, there is no work to do.
