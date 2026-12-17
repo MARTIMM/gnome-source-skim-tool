@@ -19,10 +19,10 @@ use Gnome::N::GlibToRakuTypes:api<2>;
 use YAMLish;
 
 #-------------------------------------------------------------------------------
-unit class Gnome::T4;
+unit class Gnome::T;
 also is Gnome::N::TopLevelClassSupport;
 
-my Gnome::T4 $instance;
+my Gnome::T $instance;
 
 has Hash $!test-data = %();
 has Hash $!object-data = %();
@@ -82,7 +82,7 @@ submethod BUILD ( ) {
 method new ( ) { ... }
 
 #-------------------------------------------------------------------------------
-method instance ( --> Gnome::T4 ) {
+method instance ( --> Gnome::T ) {
   $instance //= self.bless;
 
   $instance
@@ -186,8 +186,8 @@ method run-test-protocol ( Str $protocol-key ) {
         last;
       }
 
-      when .<test> eq 'check-state' {
-        self.check-state(
+      when .<test> eq 'get-value' {
+        self.get-value(
           .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
           .<result> #, .<wait-time> // 1.0
         );
@@ -261,7 +261,7 @@ method wait-while (
 }
 
 #-------------------------------------------------------------------------------
-method check-state (
+method get-value (
   Str $widget, Str $type,
   Str $method, Array $args, Hash $opts,
   $result #, Rat() $wait-time,
@@ -274,7 +274,7 @@ method check-state (
   my $r = $o._fallback-v2(
     $method, $_fallback-v2-ok, |$args, |$opts
   );
-  is $r, $result, "check-state: .$method\() on $widget -> $r";
+  is $r, $result, "get-value: .$method\() on $widget -> $r";
 }
 
 #-------------------------------------------------------------------------------
@@ -285,5 +285,5 @@ method emit-signal ( Str $widget, Str $signal, @args ) {
 
 #-------------------------------------------------------------------------------
 # Initialize the object to process the arguments
-Gnome::T4.instance;
+Gnome::T.instance;
 
