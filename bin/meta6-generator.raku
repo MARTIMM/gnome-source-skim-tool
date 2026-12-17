@@ -21,6 +21,7 @@ my Hash $repodir = %(
   :GdkPixbuf</gnome-gdkpixbuf>,
 
   :N</gnome-native>,
+  :T</gnome-test>,
 
   :GIRepo</gnome-gir>,
 );
@@ -78,7 +79,7 @@ sub check-modules ( Str $repo-name, Str $repo-dir ) {
       .<name> = "Gnome\::{$repo-name}";
       .<api> = '2';
       .<version> = v0.1.0;
-      .<auth> = "cpan:MARTIMM";
+      .<auth> = "zef:MARTIMM";
       .<tags> = [ 'Gnome', $repo-name];
       .<author> = 'Marcel Timmerman';
       .<authors> = ['Marcel Timmerman'];
@@ -171,7 +172,11 @@ sub check-modules ( Str $repo-name, Str $repo-dir ) {
       elsif $repo-name ~~ 'GIRepo' {
         .<description> = "Modules for package Gnome\::GIRepository\:api<2>. A different way to use the Gnome::* libraries";
       }
-    }
+ 
+      elsif $repo-name ~~ 'T' {
+        .<description> = "Modules for package Gnome\::T\:api<2>. GUI Tester";
+      }
+   }
   }
 
   # Find modules first to populate the $*provides hash. When changed,
