@@ -1,7 +1,7 @@
 #-------------------------------------------------------------------------------
 prepare:
   - test:             step-wait
-    wait-time:        0.0
+    wait-time:        0.8
 
 #-------------------------------------------------------------------------------
 wait-for-window:
@@ -10,11 +10,11 @@ wait-for-window:
     widget:           Gtk4-Window1
     wait-time:        0.5
 
-  - test:             wait-while
+  - test:             wait-until
     widget:           Gtk4-Window1
     type:             Gnome::Gtk4::Window
     method:           is-visible
-    result:           false
+    result:           true
     wait-time:        0.5
 #    args: []
 #    opts: {}
@@ -24,7 +24,7 @@ test1:
   - test:             run-test-protocol
     protocol:         [ prepare, wait-for-window ]
 
-  - test:             check-state
+  - test:             get-value
     widget:           Gtk4-Button2
     type:             Gnome::Gtk4::Button
     method:           get-sensitive
@@ -37,13 +37,13 @@ test1:
     signal:           clicked
 #    args: []
 
-  - test:             check-state
+  - test:             get-value
     widget:           Gtk4-Button2
     type:             Gnome::Gtk4::Button
     method:           get-sensitive
     result:           false
 
-  - test:             check-state
+  - test:             get-value
     widget:           Gtk4-Button1
     type:             Gnome::Gtk4::Button
     method:           get-sensitive

@@ -174,6 +174,13 @@ method run-test-protocol ( Str $protocol-key ) {
         self.wait-available( .<widget>, .<wait-time> // 1.0);
       }
 
+      when .<test> eq 'wait-until' {
+        self.wait-until(
+          .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
+          .<result>, .<wait-time> // 1.0
+        );
+      }
+
       when .<test> eq 'wait-while' {
         self.wait-while(
           .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
@@ -238,6 +245,27 @@ method wait-available ( Str $widget, Rat() $wait-time is copy ) {
   while ! ($object = $!builder.get-object($widget)) {
     sleep($wait-time);
   }
+}
+
+#-------------------------------------------------------------------------------
+method wait-until (
+  Str $widget, Str $type,
+  Str $method, Array $args, Hash $opts,
+  $result, Rat() $wait-time,
+) {
+  my N-Object $object = $!builder.get-object($widget);
+  require ::($type);
+  my $o = ::($type).new(:native-object($object));
+  my Bool $_fallback-v2-ok = False;
+
+  until ! (my $r = $o._fallback-v2(
+    $method, $_fallback-v2-ok, |$args, |$opts
+  )) ~~ $result {
+
+#note "$?LINE $method, $_fallback-v2-ok. $r";
+    sleep($wait-time);
+  }
+#note "$?LINE $method, $_fallback-v2-ok. $r";
 }
 
 #-------------------------------------------------------------------------------
