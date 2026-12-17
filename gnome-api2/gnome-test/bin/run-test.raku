@@ -3,13 +3,11 @@
 use v6.d;
 
 sub MAIN (
-  Str $gui-test, *@gui-program-arguments, Str :$T is copy = '',
-   Str :$P is copy = '', *%gui-program-options
+  Str:D $P is copy, Str:D $gui-test, *@gui-program-arguments,
+  Str :$T is copy = '', *%gui-program-options
 ) {
   my Str $includes = '-Ilib -I../gnome-native/lib -I../gnome-gobject/lib';
-  my Str $module = 'Gnome::T4';
-
-  $P = 'start-tests' unless ?$P;
+  my Str $module = 'Gnome::T';
 
   if ! $T {
     $T = $gui-test;
