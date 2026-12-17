@@ -2,7 +2,10 @@
 
 use v6.d;
 
-sub MAIN ( Str $gui-test, Str :$T is copy = '', Str :$P is copy = '' ) {
+sub MAIN (
+  Str $gui-test, *@gui-program-arguments, Str :$T is copy = '',
+   Str :$P is copy = '', *%gui-program-options
+) {
   my Str $includes = '-Ilib -I../gnome-native/lib -I../gnome-gobject/lib';
   my Str $module = 'Gnome::T4';
 
@@ -17,7 +20,10 @@ sub MAIN ( Str $gui-test, Str :$T is copy = '', Str :$P is copy = '' ) {
     $T ~= '.yaml';
   }
 
-note "rakudo $includes -M$module $gui-test --PROTOCOL_FILE=$T";
-  shell "rakudo $includes -M$module $gui-test --PROTOCOL_FILE=$T --START_PROTOCOL=$P";
+  say '';
+  note "rakudo $includes -M$module $gui-test {|@gui-program-arguments} --PROTOCOL_FILE=$T --START_PROTOCOL=$P {|%gui-program-options}";
+  say '';
+
+  shell "rakudo $includes -M$module $gui-test {|@gui-program-arguments} --PROTOCOL_FILE=$T --START_PROTOCOL=$P {|%gui-program-options}";
 }
 
