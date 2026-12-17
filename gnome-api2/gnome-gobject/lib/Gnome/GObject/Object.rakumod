@@ -63,11 +63,11 @@ submethod BUILD ( *%options ) {
     #--[GUI TESTING CODE]-------------------------------------------------------
     if ? %*ENV<GNOME_GUI_TESTING> {
       # Prevent processing the Builder object. This call can come from
-      # Gnome::T4 and creates a loop when instantiating it. Also objects
+      # Gnome::T and creates a loop when instantiating it. Also objects
       # created using native objects are already made before.
       if self.^name ne 'Gnome::Gtk4::Builder' {
-        require ::('Gnome::T4');
-        my $test = ::('Gnome::T4').instance;
+        require ::('Gnome::T');
+        my $test = ::('Gnome::T').instance;
 
         $test.add-object-info(self);
       }
