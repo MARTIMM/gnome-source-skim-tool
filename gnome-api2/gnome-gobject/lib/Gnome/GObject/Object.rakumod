@@ -57,7 +57,8 @@ submethod BUILD ( *%options ) {
   # Initialize helper
   $!routine-caller .= new(:library(gobject-lib()));
 
-  # Do not do anything when there is already a valid native object.
+  # Do not do anything when there is already a valid native object unless when
+  # is going on, sent the object to the test class.
   if self.is-valid {
     #--[GUI TESTING CODE]-------------------------------------------------------
     if ? %*ENV<GNOME_GUI_TESTING> {
