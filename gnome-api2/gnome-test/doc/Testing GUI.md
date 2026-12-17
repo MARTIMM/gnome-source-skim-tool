@@ -46,24 +46,200 @@ Why testing if the interface works?
 
 ## Test procedure, commands and modules
 
-* Test code
-  * Module class **Gnome::T4**.
-    * [x] **Gnome::T4** is a singleton class. It is initialized in this module.
-    * [x] Set environment variable `GNOME_GUI_TESTING`.
-    * [x] Add the received raku objest in a Hash after checking if the object is stored before.
-    * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T4**.
-    * [x] Process the protocol Hash in a thread so it can wait for the gui to complete.
+### Test code
 
-  * Module class **Gnome::GObject::Object**.
-    * [x] if GNOME_GUI_TESTING is set, send the raku object to `.add-object-info()`.
+* Module class **Gnome::T4**.
+  * [x] **Gnome::T4** is a singleton class. It is initialized in this module.
+  * [x] Set environment variable `GNOME_GUI_TESTING`.
+  * [x] Add the received raku objest in a Hash after checking if the object is stored before.
+  * [x] Load the protocol Hash in `BUILD()` of module **Gnome::T4**.
+  * [x] Process the protocol Hash in a thread so it can wait for the gui to complete.
 
-* Command line
-  * [x] Option `-MGnome::T4` to load the module. Defined by the rakudo program, so for this, there is no work to do.
-  * [x] Option `--PROTOCOL=<filename>.YAML` to store and use the test protocol. The protocol file is set to the program name and extension '.yaml' by default.
-  * [x] Option `--START_PROTOCOL=<key>`. Used to start a test protocol pointed by the key in the protocol file.
+* Module class **Gnome::GObject::Object**.
+  * [x] If GNOME_GUI_TESTING is set, send the raku object to `.add-object-info()`.
 
-  * [x] Use a starter program for ease of use
+### Options and arguments
+Test command line. Most options are made lengthy on purpose as to not interfere with any user options. These options are also removed before the user can process its own options.
 
-## Unanswered questions
+#### Direct call of user program
+Usage:
+```
+rakudo -I<libraries> -MGnome::T4 \
+  --PROTOCOL_FILE=<protocol-file> --START_PROTOCOL=<key> \
+  <user-program> <options> <arguments>
+```
+* [x] Option `-MGnome::T4` to load the module. Defined by the rakudo program, so for this, there is no work to do.
+* [x] Option `--PROTOCOL=<filename>.YAML` to provide the test protocol.
+* [x] Option `--START_PROTOCOL=<key>`. Used to start a test protocol pointed by the key in the protocol file.
+Both options are not optional but written this way to be recognizable by **Gnome::T**.
 
-* How to capture data from input fields or other widgets which only need to display and from which data only is retrieved from getters and set by setters. There might be no event involved.
+#### Special starter program
+A starter program for ease of use. It is called `run-test.raku` and is installed when **Gnome::T** is installed. The options are also made short.
+
+Usage:
+```
+run-test.raku [-T=<protocol-file>] <key> <user-program> <options> <arguments>
+```
+* [x] Call the user program with the test module option `-MGnome::T4` set.
+* [x] Option `--T=<filename>.YAML` for the test protocol. The protocol file is set to the program name and extension '.yaml' by default. It becomes the `--PROTOCOL=…` option to start testing on the user program.
+* [x] The `<key>` argument becomes the `--START_PROTOCOL=<key>` option.
+
+
+### Test steps
+
+The test protocol resides in a YAML file of which the top level are keys to one or more test steps. One of these keys is given as an argument to the `run-test.raku` program and defines the start of the test.
+
+Format of test protocol file:
+```
+protocol-key1:
+  - test: step-spec
+    arg1: argv1
+    …
+  - test: step-spec
+    arg1: argv1
+    …
+protocol-key2:
+…
+```
+
+The steps values are displayed here in a table with its use. It always has `test` as its key.
+|Test|Usage|implemented
+|-|-|-|
+emit-signal | send a signal to a widget to force an event | :sparkles: :satisfied:
+finish | Finish testing. Program keeps running | :satisfied:
+get-value | call a method of a widget to check for its value | :sparkles: :satisfied:
+pause | Pause testing to let the user do something | :pen:
+run-test-protocol | Refer to another key for testing | :satisfied:
+set-value | set a value of a widget | :pen:
+start-logging | Log results in a file | :pen:
+stop-logging | stop logging | :pen:
+step-wait | time to wait between steps. 0.0 is default | :satisfied:
+wait-available | Wait for a widget to be created | :satisfied:
+wait-until | Wait until a widget enters some state | :satisfied:
+wait-while | Wait while a widget is in some state | :satisfied:
+
+#### emit-signal
+
+Send a signal to a widget. Example usage;
+```
+  - test:             emit-signal
+    widget:           Gtk4-Button2
+    signal:           clicked
+```
+* test: must be `emit-signal`.
+* widget: the stored name of the widget to send the signal to.
+* signal: the name of the signal to use.
+* args: any arguments to send to the callbeck.
+
+#### finish
+
+Finish testing. Close any log windows and files.
+```
+  - test:             finish
+```
+* test: must be `finish`.
+
+#### get-value
+
+Get a value from a widget and test it agains a given value. `ok` from **Test** is used for the test.
+```
+  - test:             get-value
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           get-sensitive
+    result:           false
+```
+* test: must be `get-value`.
+* widget: the stored name of the widget to get the value from.
+* type: The raku type of the widget.
+* method: The method to call to get the value.
+* args: any arguments to send to the callbeck.
+* result: The value to compare the returned value with.
+
+#### pause
+
+#### run-test-protocol
+Use the given key to select another test protocol.
+```
+  - test:             run-test-protocol
+    protocol:         [ prepare, wait-for-window ]
+```
+* test: must be `run-test-protocol`.
+* protocol: A key pointing to another test protocol. When there are more protocols to run in succession, it can be specified in an array as shown in the example.
+
+#### set-value
+
+#### start-logging
+
+#### stop-logging
+
+#### step-wait
+Set wait time between steps. By default, there is no wait time (set to 0.0).
+```
+  - test:             step-wait
+    wait-time:        0.8
+```
+* test: must be `step-wait`.
+* wait-time: the time to wait between test steps.
+
+#### wait-available
+Wait for a widget to be created. On creation time the widget gets its name and stored in such a way that it can be found and acted upon.
+```
+  - test:             wait-available
+    widget:           Gtk4-Window1
+    wait-time:        0.5
+```
+* test: must be `wait-available`.
+* widget: the stored name of the widget to get the value from.
+* wait-time: Time to wait before testing again.
+
+#### wait-until
+Wait until some value is set. The example shows a test to wait until the result of the call to `.is-visible()` becomes True.
+```
+  - test:             wait-until
+    widget:           Gtk4-Window1
+    type:             Gnome::Gtk4::Window
+    method:           is-visible
+    result:           true
+    wait-time:        0.5
+```
+* test: must be `wait-until`.
+* widget: the stored name of the widget to get the value from.
+* type: The raku type of the widget.
+* method: The method to call to get the value.
+* args: any arguments to send to the callbeck.
+* result: The value to compare the returned value with. Wait until the value is the same as the result.
+* wait-time: Time to wait before testing again.
+
+#### wait-while
+Wait until some value is changed. The example shows a test to wait while the result of the call to `.is-visible()` is False.
+```
+  - test:             wait-while
+    widget:           Gtk4-Window1
+    type:             Gnome::Gtk4::Window
+    method:           is-visible
+    result:           false
+    wait-time:        0.5
+```
+* test: must be `wait-while`.
+* widget: the stored name of the widget to get the value from.
+* type: The raku type of the widget.
+* method: The method to call to get the value.
+* args: any arguments to send to the callbeck.
+* result: The value to compare the returned value with. Wait while the value is the same as the result.
+* wait-time: Time to wait before testing again.
+
+## TODO
+
+* [ ] How to capture data from input fields or other widgets which only need to display and from which data only is retrieved from getters and set by setters. There might be no event involved. With pausing/resuming, the user is able to set a field himself. A field can also be set from a step.
+
+* [ ] Displaying results could be nicer.
+* [ ] Logging.
+* [ ] Extend the use of the **Test** module.
+* [ ] Loop prevention on `run-test-protocol`.
+* [ ] Repetative work possible in a loop.
+* [ ] Reading data from a file to set fields.
+* [ ] A larger gui program has lots of buttons, menus and other widgets, They are all counted similarly. How to keep track of the proper widget? I can explain the use of `.expose-object()` from **Gnome::Gtk4::Builder**.
+* [ ] Some tests have the possibility to process options too. I wonder if that is needed.
+* [ ] Set a focus to e.g. a part of a listview or dropdown to get items in view.
+* [ ] Sending shortcut keys.
