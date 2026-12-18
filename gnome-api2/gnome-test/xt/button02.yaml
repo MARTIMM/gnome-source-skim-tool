@@ -37,6 +37,22 @@ test1:
     signal:           clicked
 #    args: []
 
+  - test:             set-value
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           set-sensitive
+    args:             [ true ]
+
+  - test:             get-value
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           get-sensitive
+    result:           true
+
+  - test:             emit-signal
+    widget:           Gtk4-Button2
+    signal:           clicked
+
   - test:             get-value
     widget:           Gtk4-Button2
     type:             Gnome::Gtk4::Button

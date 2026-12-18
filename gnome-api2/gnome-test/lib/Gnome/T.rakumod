@@ -166,6 +166,38 @@ method run-test-protocol ( Str $protocol-key ) {
     self.show-fields( $protocol-key, $test);
     with $test {
 
+      when .<test> eq 'emit-signal' {
+        self.emit-signal( .<widget>, .<signal>, .<args> // []);
+      }
+
+      when .<test> eq 'finish' {
+        note '';
+        last;
+      }
+
+      when .<test> eq 'get-value' {
+        self.get-value(
+          .<widget>, .<type>, .<method>, .<args> // [], #.<opts> // %(),
+          .<result>
+        );
+      }
+
+      when .<test> eq 'run-test-protocol' {
+        if .<protocol> ~~ Array {
+          for @(.<protocol>) -> $p {
+            self.run-test-protocol($p);
+          }
+        }
+
+        else {
+          self.run-test-protocol(.<protocol>);
+        }
+      }
+
+      when .<test> eq 'set-value' {
+        self.set-value( .<widget>, .<type>, .<method>, .<args> // []);
+      }
+
       when .<test> eq 'step-wait' {
         $!step-wait = (.<wait-time> // 0.0).Rat;
       }
@@ -188,34 +220,6 @@ method run-test-protocol ( Str $protocol-key ) {
         );
       }
 
-      when .<test> eq 'finish' {
-        note '';
-        last;
-      }
-
-      when .<test> eq 'get-value' {
-        self.get-value(
-          .<widget>, .<type>, .<method>, .<args> // [], .<opts> // %(),
-          .<result> #, .<wait-time> // 1.0
-        );
-      }
-
-      when .<test> eq 'run-test-protocol' {
-        if .<protocol> ~~ Array {
-          for @(.<protocol>) -> $p {
-            self.run-test-protocol($p);
-          }
-        }
-
-        else {
-          self.run-test-protocol(.<protocol>);
-        }
-      }
-
-      when .<test> eq 'emit-signal' {
-        self.emit-signal( .<widget>, .<signal>, .<args> // []);
-      }
-
       default {
         note "Test option {.<test>} not implemented";
       }
@@ -224,6 +228,38 @@ method run-test-protocol ( Str $protocol-key ) {
 #note "Sleep $!step-wait";
     sleep($!step-wait) if $!step-wait > 0.0;
   }
+}
+
+#-------------------------------------------------------------------------------
+method emit-signal ( Str $widget, Str $signal, @args ) {
+  my N-Object $object = $!builder.get-object($widget);
+  $!signal.emit-by-name( $object, $signal, |@args);
+}
+
+#-------------------------------------------------------------------------------
+method get-value (
+  Str $widget, Str $type, Str $method, Array $args, $result #, Hash $opts
+) {
+  my N-Object $object = $!builder.get-object($widget);
+  require ::($type);
+  my $o = ::($type).new(:native-object($object));
+  my Bool $_fallback-v2-ok = False;
+
+  my $r = $o._fallback-v2( $method, $_fallback-v2-ok, |$args); #, |$opts);
+  is $r, $result, "get-value: .$method\() on $widget -> $r";
+}
+
+#-------------------------------------------------------------------------------
+method set-value (
+  Str $widget, Str $type, Str $method, Array $args
+) {
+  my N-Object $object = $!builder.get-object($widget);
+  require ::($type);
+  my $o = ::($type).new(:native-object($object));
+  my Bool $_fallback-v2-ok = False;
+
+  $o._fallback-v2( $method, $_fallback-v2-ok, |$args);
+#  is $r, $result, "get-value: .$method\() on $widget -> $r";
 }
 
 #-------------------------------------------------------------------------------
@@ -286,29 +322,6 @@ method wait-while (
     sleep($wait-time);
   }
 #note "$?LINE $method, $_fallback-v2-ok. $r";
-}
-
-#-------------------------------------------------------------------------------
-method get-value (
-  Str $widget, Str $type,
-  Str $method, Array $args, Hash $opts,
-  $result #, Rat() $wait-time,
-) {
-  my N-Object $object = $!builder.get-object($widget);
-  require ::($type);
-  my $o = ::($type).new(:native-object($object));
-  my Bool $_fallback-v2-ok = False;
-  
-  my $r = $o._fallback-v2(
-    $method, $_fallback-v2-ok, |$args, |$opts
-  );
-  is $r, $result, "get-value: .$method\() on $widget -> $r";
-}
-
-#-------------------------------------------------------------------------------
-method emit-signal ( Str $widget, Str $signal, @args ) {
-  my N-Object $object = $!builder.get-object($widget);
-  $!signal.emit-by-name( $object, $signal, |@args);
 }
 
 #-------------------------------------------------------------------------------
