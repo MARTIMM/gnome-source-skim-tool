@@ -114,9 +114,9 @@ finish | Finish testing. Program keeps running | :satisfied:
 get-value | call a method of a widget to check for its value | :sparkles: :satisfied:
 pause | Pause testing to let the user do something | :pen:
 run-test-protocol | Refer to another key for testing | :satisfied:
-set-value | set a value of a widget | :pen:
+set-value | Set a value of a widget | :sparkles: :satisfied:
 start-logging | Log results in a file | :pen:
-stop-logging | stop logging | :pen:
+stop-logging | Stop logging | :pen:
 step-wait | time to wait between steps. 0.0 is default | :satisfied:
 wait-available | Wait for a widget to be created | :satisfied:
 wait-until | Wait until a widget enters some state | :satisfied:
@@ -157,7 +157,7 @@ Get a value from a widget and test it agains a given value. `ok` from **Test** i
 * widget: the stored name of the widget to get the value from.
 * type: The raku type of the widget.
 * method: The method to call to get the value.
-* args: any arguments to send to the callbeck.
+* args: any arguments to send to the method.
 * result: The value to compare the returned value with.
 
 #### pause
@@ -172,13 +172,26 @@ Use the given key to select another test protocol.
 * protocol: A key pointing to another test protocol. When there are more protocols to run in succession, it can be specified in an array as shown in the example.
 
 #### set-value
+Used to set a value in a widget.
+```
+  - test:             set-value
+    widget:           Gtk4-Button2
+    type:             Gnome::Gtk4::Button
+    method:           set-sensitive
+    args:             [ true ]
+```
+* test: must be `set-value`.
+* widget: the stored name of the widget to get the value from.
+* type: The raku type of the widget.
+* method: The method to call to get the value.
+* args: any arguments to send to the method.
 
 #### start-logging
 
 #### stop-logging
 
 #### step-wait
-Set wait time between steps. By default, there is no wait time (set to 0.0).
+Set wait time between steps. By default, there is no wait time (set to 0.0). Using this can help to follow the changes in the gui.
 ```
   - test:             step-wait
     wait-time:        0.8
