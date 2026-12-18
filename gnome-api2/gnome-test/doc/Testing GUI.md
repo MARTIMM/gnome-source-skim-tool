@@ -110,10 +110,11 @@ The steps values are displayed here in a table with its use. It always has `test
 |Test|Usage|implemented
 |-|-|-|
 emit-signal | send a signal to a widget to force an event | :sparkles: :satisfied:
-finish | Finish testing. Program keeps running | :satisfied:
+finish | Finish testing. Program keeps running | :satisfied: :thinking:
 get-value | call a method of a widget to check for its value | :sparkles: :satisfied:
+loop-test-protocol | Repeat a test protocol | :pen: :thinking:
 pause | Pause testing to let the user do something | :pen:
-run-test-protocol | Refer to another key for testing | :satisfied:
+run-test-protocol | Refer to another key for testing | :sparkles: :satisfied:
 set-value | Set a value of a widget | :sparkles: :satisfied:
 start-logging | Log results in a file | :pen:
 stop-logging | Stop logging | :pen:
@@ -121,6 +122,14 @@ step-wait | time to wait between steps. 0.0 is default | :satisfied:
 wait-available | Wait for a widget to be created | :satisfied:
 wait-until | Wait until a widget enters some state | :satisfied:
 wait-while | Wait while a widget is in some state | :satisfied:
+
+where
+|symbol|meaning|
+|-|-|
+:satisfied:|Satisfied with solution
+:sparkles:| Very useful
+:pen:|Needs to be implemented
+:thinking:| Not sure to implement or the implementation needs more
 
 #### emit-signal
 
@@ -159,6 +168,8 @@ Get a value from a widget and test it agains a given value. `ok` from **Test** i
 * method: The method to call to get the value.
 * args: any arguments to send to the method.
 * result: The value to compare the returned value with.
+
+#### loop-test-protocol
 
 #### pause
 
